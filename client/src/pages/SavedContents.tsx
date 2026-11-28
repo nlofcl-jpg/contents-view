@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useBookmark } from "@/contexts/BookmarkContext";
 import { trpc } from "@/lib/trpc";
 import { YouTubeVideoDetailModal } from "@/components/YouTubeVideoDetailModal";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import GuestAccessPrompt from "@/components/GuestAccessPrompt";
-import { GoogleLogo, YouTubeLogo } from "@/components/ServiceLogos";
-import { Bookmark, ChevronDown, Instagram, LoaderCircle, MessageCircleMore, Music2, Newspaper, RefreshCw } from "lucide-react";
-import { useLocation } from "wouter";
+import { SearchGlowForm } from "@/components/SearchGlowForm";
+import { Bookmark, Instagram, LoaderCircle, Music2, RefreshCw } from "lucide-react";
+import { Link, useLocation, useSearch } from "wouter";
 import { toast } from "sonner";
 
 // Format view count (e.g., 74540 → 7.4만)
@@ -60,19 +60,20 @@ const formatSavedDate = (savedAt?: string): string => {
   }
 };
 
-const SECTIONS = [
-  { id: "youtube", label: "YouTube", icon: <YouTubeLogo className="savedContentsBrandIcon" /> },
-  { id: "naver", label: "네이버", icon: <img className="savedContentsBrandIcon" src="/naver-favicon.png" alt="" /> },
-  { id: "google-trends", label: "검색 트렌드", icon: <GoogleLogo className="savedContentsBrandIcon" /> },
-  { id: "news-issues", label: "뉴스 트렌드", icon: <Newspaper className="savedContentsBrandIcon" aria-hidden="true" /> },
-  { id: "community", label: "커미니티 반응", icon: <MessageCircleMore className="savedContentsBrandIcon" aria-hidden="true" /> },
-];
+const VIDEO_SECTIONS = [
+  { id: "youtube", label: "YouTube" },
+  { id: "tiktok", label: "TikTok" },
+  { id: "instagram", label: "Instagram" },
+] as const;
 
-const VIDEO_PLATFORMS = [
-  { id: "youtube", label: "YouTube", icon: <YouTubeLogo className="savedContentsBrandIcon" /> },
-  { id: "tiktok", label: "TikTok", icon: <Music2 className="savedContentsBrandIcon" aria-hidden="true" /> },
-  { id: "instagram", label: "Instagram", icon: <Instagram className="savedContentsBrandIcon" aria-hidden="true" /> },
-];
+const PLACEHOLDER_SECTIONS = ["네이버", "검색 트렌드", "뉴스 트렌드", "커뮤니티 반응"];
+const PREVIEW_LIMIT = 5;
+
+type VideoPlatformId = (typeof VIDEO_SECTIONS)[number]["id"];
+
+function getSavedSectionHref(id?: VideoPlatformId) {
+  return id ? `/saved-contents?tab=${id}` : "/saved-contents";
+}
 
 type SavedTikTokVideo = {
   videoId: string;
@@ -96,53 +97,46 @@ type SavedInstagramPost = {
 };
 
 export default function SavedContents() {
-  const [location, setLocation] = useLocation();
+  const [, setLocation] = useLocation();
+  const searchParams = new URLSearchParams(useSearch());
+  const tab = searchParams.get("tab");
+  const legacyPlatform = searchParams.get("platform");
+  const requestedSection = (!tab || tab === "youtube") && (legacyPlatform === "tiktok" || legacyPlatform === "instagram")
+    ? legacyPlatform
+    : tab;
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const { bookmarkedYouTubeVideos, removeYouTubeBookmark, isBookmarkPending, isLoading: bookmarksLoading } = useBookmark();
   const [showGuestPrompt, setShowGuestPrompt] = useState(true);
-  const [activeSectionId, setActiveSectionId] = useState(() => {
-    if (typeof window === "undefined") return SECTIONS[0].id;
-    const requestedSection = new URLSearchParams(window.location.search).get("tab");
-    return SECTIONS.some(section => section.id === requestedSection) ? requestedSection! : SECTIONS[0].id;
-  });
-  const [selectedVideoPlatformId, setSelectedVideoPlatformId] = useState(() => {
-    if (typeof window === "undefined") return VIDEO_PLATFORMS[0].id;
-    const requestedPlatform = new URLSearchParams(window.location.search).get("platform");
-    return VIDEO_PLATFORMS.some(platform => platform.id === requestedPlatform) ? requestedPlatform! : VIDEO_PLATFORMS[0].id;
-  });
-  const [isVideoPlatformMenuOpen, setIsVideoPlatformMenuOpen] = useState(false);
-  const [videoUrlInput, setVideoUrlInput] = useState("");
-  const [tiktokUrlInput, setTikTokUrlInput] = useState("");
-  const [instagramUrlInput, setInstagramUrlInput] = useState("");
-  const [tabsWidth, setTabsWidth] = useState<number | null>(null);
-  const tabsRef = useRef<HTMLDivElement>(null);
+  const [videoUrls, setVideoUrls] = useState<Partial<Record<VideoPlatformId, string>>>({});
   const [selectedVideo, setSelectedVideo] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTikTokVideo, setSelectedTikTokVideo] = useState<SavedTikTokVideo | null>(null);
   const [selectedInstagramPost, setSelectedInstagramPost] = useState<SavedInstagramPost | null>(null);
-  const activeSection = SECTIONS.find((section) => section.id === activeSectionId) || SECTIONS[0];
-  const selectedVideoPlatform =
-    VIDEO_PLATFORMS.find((platform) => platform.id === selectedVideoPlatformId) || VIDEO_PLATFORMS[0];
+  const activeSection = VIDEO_SECTIONS.find(section => section.id === requestedSection);
+  const isOverview = !activeSection;
   const utils = trpc.useUtils();
-  const addVideoFromUrl = trpc.youtubeBookmarks.addFromUrl.useMutation();
-  const addTikTokFromUrl = trpc.tiktokBookmarks.addFromUrl.useMutation();
-  const addInstagramFromUrl = trpc.instagramBookmarks.addFromUrl.useMutation();
+  const saveYouTubeUrl = trpc.youtubeBookmarks.addFromUrl.useMutation();
+  const saveTikTokUrl = trpc.tiktokBookmarks.addFromUrl.useMutation();
+  const saveInstagramUrl = trpc.instagramBookmarks.addFromUrl.useMutation();
+  const platformId = activeSection?.id ?? "youtube";
+  const videoUrl = videoUrls[platformId] ?? "";
+  const saveUrl = { youtube: saveYouTubeUrl, tiktok: saveTikTokUrl, instagram: saveInstagramUrl }[platformId];
   const removeTikTokBookmark = trpc.tiktokBookmarks.remove.useMutation({
     onSuccess: () => void utils.tiktokBookmarks.list.invalidate(),
     onError: () => toast.error("TikTok 영상 보관을 해제하지 못했습니다."),
   });
   const { data: tiktokBookmarks = [], isLoading: tiktokLoading, error: tiktokError, refetch: refetchTikTok } = trpc.tiktokBookmarks.list.useQuery(undefined, {
-    enabled: isAuthenticated && activeSectionId === "youtube" && selectedVideoPlatformId === "tiktok",
+    enabled: isAuthenticated && (isOverview || platformId === "tiktok"),
   });
   const removeInstagramBookmark = trpc.instagramBookmarks.remove.useMutation({
     onSuccess: () => void utils.instagramBookmarks.list.invalidate(),
     onError: () => toast.error("Instagram 보관을 해제하지 못했습니다."),
   });
   const { data: instagramBookmarks = [], isLoading: instagramLoading, error: instagramError, refetch: refetchInstagram } = trpc.instagramBookmarks.list.useQuery(undefined, {
-    enabled: isAuthenticated && activeSectionId === "youtube" && selectedVideoPlatformId === "instagram",
+    enabled: isAuthenticated && (isOverview || platformId === "instagram"),
   });
   const { data: trackedData, error: trackingError, isFetching: isTracking, refetch: refreshTracking } = trpc.youtubeBookmarks.trackSavedVideos.useQuery({ accountKey: user?.id || "" }, {
-    enabled: isAuthenticated && activeSectionId === "youtube" && selectedVideoPlatformId === "youtube" && bookmarkedYouTubeVideos.length > 0,
+    enabled: isAuthenticated && activeSection?.id === "youtube" && bookmarkedYouTubeVideos.length > 0,
     retry: false,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -183,82 +177,37 @@ export default function SavedContents() {
       setShowGuestPrompt(true);
       return;
     }
-    if (selectedVideoPlatform.id === "tiktok") {
-      if (addTikTokFromUrl.isPending) return;
-      try {
-        const result = await addTikTokFromUrl.mutateAsync({ url: tiktokUrlInput.trim() });
-        if (result.alreadySaved) {
-          toast.info("이미 보관한 TikTok 영상입니다.");
-          return;
-        }
-        setTikTokUrlInput("");
-        await utils.tiktokBookmarks.list.invalidate();
-        toast.success("TikTok 영상을 보관했습니다.");
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "TikTok 영상을 보관하지 못했습니다.");
-      }
-      return;
-    }
-    if (selectedVideoPlatform.id === "instagram") {
-      if (addInstagramFromUrl.isPending) return;
-      try {
-        const result = await addInstagramFromUrl.mutateAsync({ url: instagramUrlInput.trim() });
-        if (result.alreadySaved) {
-          toast.info("이미 보관한 Instagram 게시물입니다.");
-          return;
-        }
-        setInstagramUrlInput("");
-        await utils.instagramBookmarks.list.invalidate();
-        toast.success("Instagram 게시물을 보관했습니다.");
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Instagram 게시물을 보관하지 못했습니다.");
-      }
-      return;
-    }
-    if (addVideoFromUrl.isPending) return;
+    const url = videoUrl.trim();
+    if (saveUrl.isPending || !url) return;
 
     try {
-      const result = await addVideoFromUrl.mutateAsync({ url: videoUrlInput.trim() });
+      const result = await saveUrl.mutateAsync({ url });
       if (result.alreadySaved) {
-        toast.info("이미 보관한 영상입니다.");
+        toast.info("이미 보관한 콘텐츠입니다.");
         return;
       }
-      setVideoUrlInput("");
-      await utils.youtubeBookmarks.list.invalidate();
-      void utils.youtubeBookmarks.trackSavedVideos.invalidate();
-      toast.success("영상을 보관했습니다.");
+      setVideoUrls(values => values[platformId] === videoUrl ? { ...values, [platformId]: "" } : values);
+      switch (platformId) {
+        case "youtube":
+          await utils.youtubeBookmarks.list.invalidate();
+          void utils.youtubeBookmarks.trackSavedVideos.invalidate();
+          break;
+        case "tiktok":
+          await utils.tiktokBookmarks.list.invalidate();
+          break;
+        case "instagram":
+          await utils.instagramBookmarks.list.invalidate();
+          break;
+      }
+      toast.success("콘텐츠를 보관했습니다.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "영상을 보관하지 못했습니다.");
+      toast.error(error instanceof Error ? error.message : "콘텐츠를 보관하지 못했습니다.");
     }
   };
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requestedSection = params.get("tab");
-    const requestedPlatform = params.get("platform");
-    setActiveSectionId(SECTIONS.some(section => section.id === requestedSection) ? requestedSection! : SECTIONS[0].id);
-    setSelectedVideoPlatformId(
-      VIDEO_PLATFORMS.some(platform => platform.id === requestedPlatform) ? requestedPlatform! : VIDEO_PLATFORMS[0].id,
-    );
-  }, [location]);
-
-  useEffect(() => {
-    const tabs = tabsRef.current;
-    if (!tabs) return;
-    const observer = new ResizeObserver(() => setTabsWidth(tabs.getBoundingClientRect().width));
-    observer.observe(tabs);
-    return () => observer.disconnect();
-  }, [authLoading, isAuthenticated]);
-
-  const syncSavedContentsUrl = (sectionId: string, platformId = selectedVideoPlatformId) => {
-    const params = new URLSearchParams();
-    if (sectionId !== SECTIONS[0].id) params.set("tab", sectionId);
-    if (sectionId === "youtube" && platformId !== VIDEO_PLATFORMS[0].id) params.set("platform", platformId);
-    const queryString = params.toString();
-    setLocation(`/saved-contents${queryString ? `?${queryString}` : ""}`);
-  };
-
-  const renderSectionContent = () => {
+  const renderSectionContent = (id: VideoPlatformId, preview = false) => {
+    const limit = preview ? PREVIEW_LIMIT : undefined;
+    const railProps = preview ? { tabIndex: 0, role: "group", "aria-label": "저장 목록 미리보기" } : {};
     if (!isAuthenticated) {
       return (
         <div className="savedContentsStatus" role="status">
@@ -267,7 +216,7 @@ export default function SavedContents() {
       );
     }
 
-    if (activeSection.id === "youtube" && selectedVideoPlatform.id === "tiktok") {
+    if (id === "tiktok") {
       if (tiktokLoading) {
         return <div className="savedContentsStatus" role="status"><LoaderCircle className="refreshIconSpinning" aria-hidden="true" /><span>저장된 내용을 불러오는 중</span></div>;
       }
@@ -278,8 +227,8 @@ export default function SavedContents() {
         return <div className="savedContentsStatus" role="status"><p>저장된 내용이 없습니다.</p></div>;
       }
       return (
-        <div className="tiktokSavedGrid">
-          {tiktokBookmarks.map(video => (
+        <div className={preview ? "savedContentsPreviewRail" : "tiktokSavedGrid"} {...railProps}>
+          {tiktokBookmarks.slice(0, limit).map(video => (
             <article key={video.videoId} className="tiktokSavedCard">
               <div className="tiktokSavedThumbnail">
                 <button type="button" className="tiktokSavedPreview" onClick={() => setSelectedTikTokVideo(video)} aria-label={`${video.title} 재생`}>
@@ -313,7 +262,7 @@ export default function SavedContents() {
       );
     }
 
-    if (activeSection.id === "youtube" && selectedVideoPlatform.id === "instagram") {
+    if (id === "instagram") {
       if (instagramLoading) {
         return <div className="savedContentsStatus" role="status"><LoaderCircle className="refreshIconSpinning" aria-hidden="true" /><span>저장된 내용을 불러오는 중</span></div>;
       }
@@ -324,8 +273,8 @@ export default function SavedContents() {
         return <div className="savedContentsStatus" role="status"><p>저장된 내용이 없습니다.</p></div>;
       }
       return (
-        <div className="tiktokSavedGrid">
-          {instagramBookmarks.map(post => (
+        <div className={preview ? "savedContentsPreviewRail" : "tiktokSavedGrid"} {...railProps}>
+          {instagramBookmarks.slice(0, limit).map(post => (
             <article key={`${post.mediaType}-${post.shortcode}`} className="tiktokSavedCard">
               <div className="tiktokSavedThumbnail">
                 <button type="button" className="tiktokSavedPreview instagramSavedPreview" onClick={() => setSelectedInstagramPost(post)} aria-label={`${post.title} 보기`}>
@@ -366,7 +315,7 @@ export default function SavedContents() {
       );
     }
 
-    if (activeSection.id === "youtube" && selectedVideoPlatform.id === "youtube" && bookmarksLoading) {
+    if (bookmarksLoading) {
       return (
         <div className="savedContentsStatus" role="status">
           <LoaderCircle className="refreshIconSpinning" aria-hidden="true" />
@@ -375,14 +324,10 @@ export default function SavedContents() {
       );
     }
 
-    if (
-      activeSection.id === "youtube" &&
-      selectedVideoPlatform.id === "youtube" &&
-      bookmarkedYouTubeVideos.length > 0
-    ) {
+    if (bookmarkedYouTubeVideos.length > 0) {
       return (
         <div className="savedYouTubeGroups">
-          {bookmarkedYouTubeVideos.length > 0 && <><div className="savedYouTubeGroupHeading">
+          {!preview && <><div className="savedYouTubeGroupHeading">
             <h3>저장한 영상</h3>
             <div className="savedYouTubeTrackingStatus">
               {trackedData?.checkedAt && <span>{formatCheckedAt(trackedData.checkedAt)}</span>}
@@ -392,9 +337,10 @@ export default function SavedContents() {
             </div>
           </div>
           {trackingError && <p className="savedYouTubeTrackingNotice">현재 정보를 불러오지 못했습니다. 저장 당시 정보로 표시합니다.</p>}
-          <div className="youtubeCardsGrid">
-          {bookmarkedYouTubeVideos.map((savedVideo) => {
-            const trackedVideo = trackedVideoById.get(savedVideo.id);
+          </>}
+          <div className={preview ? "savedContentsPreviewRail savedContentsPreviewRailYouTube" : "youtubeCardsGrid"} {...railProps}>
+          {bookmarkedYouTubeVideos.slice(0, limit).map((savedVideo) => {
+            const trackedVideo = preview ? undefined : trackedVideoById.get(savedVideo.id);
             const video = trackedVideo || savedVideo;
             const savedViewCount = Number(savedVideo.viewCount || 0);
             const viewIncrease = trackedVideo && savedViewCount > 0
@@ -448,7 +394,7 @@ export default function SavedContents() {
                   <span className="cardSavedDate">저장일: {formatSavedDate(savedVideo.savedAt || trackedVideo?.savedAt)}</span>
                 </div>
               </div>
-              {channel && recentVideos.length > 0 && (
+              {!preview && channel && recentVideos.length > 0 && (
                 <div className="savedYouTubeCardRecent">
                   <span>채널 최근 영상</span>
                   <div className="savedYouTubeRecentVideos">
@@ -475,7 +421,6 @@ export default function SavedContents() {
           );
           })}
           </div>
-          </>}
         </div>
       );
     }
@@ -487,14 +432,8 @@ export default function SavedContents() {
     );
   };
 
-  const handleSectionChange = (sectionId: string) => {
-    setActiveSectionId(sectionId);
-    setIsVideoPlatformMenuOpen(false);
-    syncSavedContentsUrl(sectionId);
-  };
-
   const handleGuestAuth = () => {
-    const params = new URLSearchParams({ redirect: "/saved-contents" });
+    const params = new URLSearchParams({ redirect: getSavedSectionHref(activeSection?.id) });
     setShowGuestPrompt(false);
     setLocation(`/login?${params.toString()}`);
   };
@@ -509,121 +448,68 @@ export default function SavedContents() {
 
       {!authLoading && (
       <>
-      <div
-        className="savedContentsTabsArea"
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) {
-            setIsVideoPlatformMenuOpen(false);
-          }
-        }}
-      >
-        <div ref={tabsRef} className="savedContentsTabs" role="tablist" aria-label="보관함 콘텐츠 분류">
-          {SECTIONS.map((section) => {
-            if (section.id === "youtube") {
-              return (
-                <div key={section.id} className="savedContentsTabDropdown">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeSection.id === section.id}
-                  aria-haspopup="listbox"
-                  aria-expanded={isVideoPlatformMenuOpen}
-                  className={`savedContentsTab savedContentsTabWithChevron ${activeSection.id === section.id ? "active" : ""}`}
-                  onClick={() => {
-                    setActiveSectionId(section.id);
-                    syncSavedContentsUrl(section.id);
-                    setIsVideoPlatformMenuOpen((isOpen) => !isOpen);
-                  }}
-                >
-                  <span className="savedContentsTabIcon">{selectedVideoPlatform.icon}</span>
-                  <span>{selectedVideoPlatform.label}</span>
-                  <ChevronDown
-                    className={`savedContentsTabChevron ${isVideoPlatformMenuOpen ? "open" : ""}`}
-                    size={14}
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-            );
-          }
+      <nav className="savedContentsTabs" aria-label="보관함 콘텐츠 분류">
+        <Link
+          href={getSavedSectionHref()}
+          aria-current={isOverview ? "page" : undefined}
+          className={`savedContentsTab ${isOverview ? "active" : ""}`}
+        >
+          전체
+        </Link>
+        {VIDEO_SECTIONS.map(({ id, label }) => (
+          <Link
+            key={id}
+            href={getSavedSectionHref(id)}
+            aria-current={activeSection?.id === id ? "page" : undefined}
+            className={`savedContentsTab ${activeSection?.id === id ? "active" : ""}`}
+          >
+            {label}
+          </Link>
+        ))}
+        {PLACEHOLDER_SECTIONS.map(label => (
+          <button key={label} type="button" className="savedContentsTab" disabled>
+            {label}
+          </button>
+        ))}
+      </nav>
 
-            return (
-              <button
-                key={section.id}
-                type="button"
-                role="tab"
-                aria-selected={activeSection.id === section.id}
-                className={`savedContentsTab ${activeSection.id === section.id ? "active" : ""}`}
-                onClick={() => handleSectionChange(section.id)}
-              >
-                <span className="savedContentsTabIcon">{section.icon}</span>
-                <span>{section.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {isVideoPlatformMenuOpen && (
-          <div className="savedContentsTabMenu" role="listbox" aria-label="영상 플랫폼 선택">
-            {VIDEO_PLATFORMS.map((platform) => (
-              <button
-                key={platform.id}
-                type="button"
-                role="option"
-                aria-selected={selectedVideoPlatform.id === platform.id}
-                className={`savedContentsTabMenuItem ${selectedVideoPlatform.id === platform.id ? "active" : ""}`}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  setSelectedVideoPlatformId(platform.id);
-                  setActiveSectionId("youtube");
-                  syncSavedContentsUrl("youtube", platform.id);
-                  setIsVideoPlatformMenuOpen(false);
-                }}
-              >
-                <span>{platform.icon}</span>
-                <span>{platform.label}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <section className="savedContentsSection" aria-label={activeSection.id === "youtube" ? selectedVideoPlatform.label : activeSection.label}>
-        {activeSection.id !== "youtube" && (
-          <div className="sectionHeader">
-            <span className="sectionIcon">{activeSection.icon}</span>
-            <h2 className="sectionTitle">{activeSection.label}</h2>
-          </div>
-        )}
-        {activeSection.id === "youtube" && ["youtube", "tiktok", "instagram"].includes(selectedVideoPlatform.id) && (
-          <div className="sectionHeader savedContentsVideoHeader">
-            <form
-              className="savedContentsVideoUrlForm"
-              style={tabsWidth ? { width: `min(100%, ${tabsWidth}px)` } : undefined}
-              onSubmit={saveVideoFromUrl}
-              noValidate={!isAuthenticated}
-            >
-              <input
-                type="url"
-                value={selectedVideoPlatform.id === "tiktok" ? tiktokUrlInput : selectedVideoPlatform.id === "instagram" ? instagramUrlInput : videoUrlInput}
-                onChange={event => selectedVideoPlatform.id === "tiktok" ? setTikTokUrlInput(event.target.value) : selectedVideoPlatform.id === "instagram" ? setInstagramUrlInput(event.target.value) : setVideoUrlInput(event.target.value)}
-                placeholder={selectedVideoPlatform.id === "instagram" ? "Instagram 게시물·릴스 URL" : `${selectedVideoPlatform.label} 영상 URL`}
-                aria-label={selectedVideoPlatform.id === "instagram" ? "보관할 Instagram 게시물 또는 릴스 URL" : `보관할 ${selectedVideoPlatform.label} 영상 URL`}
-                autoComplete="url"
-                required={isAuthenticated}
-              />
-              <button type="submit" disabled={isAuthenticated && (selectedVideoPlatform.id === "tiktok" ? addTikTokFromUrl.isPending || !tiktokUrlInput.trim() : selectedVideoPlatform.id === "instagram" ? addInstagramFromUrl.isPending || !instagramUrlInput.trim() : addVideoFromUrl.isPending || !videoUrlInput.trim())}>
-                {(selectedVideoPlatform.id === "tiktok" ? addTikTokFromUrl.isPending : selectedVideoPlatform.id === "instagram" ? addInstagramFromUrl.isPending : addVideoFromUrl.isPending) ? "저장 중" : "저장"}
-              </button>
-            </form>
-          </div>
-        )}
-
+      {activeSection ? (
+      <section className="savedContentsSection" aria-label={activeSection.label}>
+        <SearchGlowForm className="heroSearch savedContentsUrlComposer" aria-label="보관할 URL 입력" onSubmit={saveVideoFromUrl} noValidate={!isAuthenticated}>
+          <input
+            type="url"
+            value={videoUrl}
+            onChange={event => {
+              const value = event.currentTarget.value;
+              setVideoUrls(values => ({ ...values, [platformId]: value }));
+            }}
+            className="heroSearchInput"
+            placeholder={platformId === "instagram" ? "Instagram 게시물·릴스 URL" : `${activeSection.label} 영상 URL`}
+            aria-label={platformId === "instagram" ? "보관할 Instagram 게시물 또는 릴스 URL" : `보관할 ${activeSection.label} 영상 URL`}
+            autoComplete="url"
+            required={isAuthenticated}
+          />
+          <button className="heroSearchButton" type="submit" disabled={isAuthenticated && (saveUrl.isPending || !videoUrl.trim())}>
+            {saveUrl.isPending ? "저장 중" : "저장"}
+          </button>
+        </SearchGlowForm>
         <div className="contentListArea">
-          {renderSectionContent()}
+          {renderSectionContent(activeSection.id)}
         </div>
       </section>
+      ) : (
+        <div className="savedContentsOverview">
+          {VIDEO_SECTIONS.map(({ id, label }) => (
+            <section key={id} className="savedContentsPreview" aria-labelledby={`saved-preview-${id}`}>
+              <div className="savedContentsPreviewHeading">
+                <h2 id={`saved-preview-${id}`}>{label}</h2>
+                <Link href={getSavedSectionHref(id)} aria-label={`${label} 더보기`}>더보기</Link>
+              </div>
+              {renderSectionContent(id, true)}
+            </section>
+          ))}
+        </div>
+      )}
 
       {/* YouTube Video Detail Modal */}
       {selectedVideo && (

@@ -1,7 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { Link, useLocation, useSearch } from "wouter";
-import { ChevronDown, X, Home, LogOut, User, Shield, ShieldCheck, Bookmark, MessageCircle, Send, Handshake } from "lucide-react";
+import { ChevronDown, X, LogOut, User, Shield, ShieldCheck, Bookmark, Megaphone, MessageCircle, Send, Handshake } from "lucide-react";
 import { useState } from "react";
 import { getActiveNewsPath, newsLinks } from "@/lib/newsNavigation";
 import { commerceLinks, getCommerceTab } from "@/lib/commerceNavigation";
@@ -9,11 +9,13 @@ import { getStudioActiveHref, studioLinks } from "@/lib/studioNavigation";
 import SocialIcons from "@/components/SocialIcons";
 import PartnershipInquiryDialog from "@/components/PartnershipInquiryDialog";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { OpenDoorHomeIcon } from "@/components/OpenDoorHomeIcon";
 
 interface MobileMenuDrawerProps {
   panelType: "account" | "menu" | null;
   onClose: () => void;
   onOpenMyPageModal?: () => void;
+  onOpenNotices: () => void;
   onNavigate?: () => void;
   onGuestMenuAccess?: (path: string) => boolean;
 }
@@ -22,6 +24,7 @@ export function MobileMenuDrawer({
   panelType,
   onClose,
   onOpenMyPageModal,
+  onOpenNotices,
   onNavigate,
   onGuestMenuAccess,
 }: MobileMenuDrawerProps) {
@@ -35,7 +38,14 @@ export function MobileMenuDrawer({
   const [inquiryOpen, setInquiryOpen] = useState(false);
 
   const isOpen = panelType === "menu";
-  const isAccountOpen = panelType === "account" && isAuthenticated && Boolean(user);
+  const isAccountOpen = panelType === "account";
+
+  const handleAccountLogin = (redirect = location + window.location.search) => {
+    onClose();
+    if (location === getLoginUrl()) return;
+    const params = new URLSearchParams({ redirect });
+    navigate(`${getLoginUrl()}?${params}`);
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -50,10 +60,28 @@ export function MobileMenuDrawer({
   };
 
   const handleMyPage = () => {
+    if (!isAuthenticated) {
+      handleAccountLogin();
+      return;
+    }
     if (onOpenMyPageModal) {
       onOpenMyPageModal();
       onClose();
     }
+  };
+
+  const handleSavedContents = () => {
+    if (isAuthenticated) handleNavigation("/saved-contents");
+    else handleAccountLogin("/saved-contents");
+  };
+
+  const handleNotices = () => {
+    if (!isAuthenticated) {
+      handleAccountLogin();
+      return;
+    }
+    onClose();
+    onOpenNotices();
   };
 
   // 현재 페이지 확인
@@ -82,7 +110,7 @@ export function MobileMenuDrawer({
           <SheetTitle className="sr-only">내 정보</SheetTitle>
           <div className="px-4 pt-14 pb-6">
             <button className="mobileNavItem" type="button" aria-current={isHomePage ? "page" : undefined} onClick={() => handleNavigation("/")}>
-              <Home size={18} aria-hidden="true" />
+              <OpenDoorHomeIcon size={18} aria-hidden="true" />
               <span>홈</span>
             </button>
             <div className="mobileMenuSectionTitle">계정</div>
@@ -90,9 +118,13 @@ export function MobileMenuDrawer({
               <User size={18} aria-hidden="true" />
               <span>내 정보</span>
             </button>
-            <button className={`mobileMenuAction ${isSavedContentsPage ? "active" : ""}`} type="button" onClick={() => handleNavigation("/saved-contents")}>
+            <button className={`mobileMenuAction ${isSavedContentsPage ? "active" : ""}`} type="button" onClick={handleSavedContents}>
               <Bookmark size={18} aria-hidden="true" />
               <span>내 보관함</span>
+            </button>
+            <button className="mobileMenuAction" type="button" aria-haspopup="dialog" onClick={handleNotices}>
+              <Megaphone size={18} aria-hidden="true" />
+              <span>공지 사항</span>
             </button>
             <details className="group">
               <summary className="mobileMenuAction list-none [&::-webkit-details-marker]:hidden">
@@ -124,10 +156,16 @@ export function MobileMenuDrawer({
             )}
           </div>
           <div className="mt-auto px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))]">
-            <button className="mobileMenuAction logout" type="button" onClick={handleLogout}>
-              <LogOut size={18} aria-hidden="true" />
-              <span>로그아웃</span>
-            </button>
+            {isAuthenticated ? (
+              <button className="mobileMenuAction logout" type="button" onClick={handleLogout}>
+                <LogOut size={18} aria-hidden="true" />
+                <span>로그아웃</span>
+              </button>
+            ) : (
+              <button className="neonAuthLink w-full min-h-11" type="button" onClick={() => handleAccountLogin()}>
+                로그인 / 가입
+              </button>
+            )}
           </div>
         </SheetContent>
       </Sheet>
@@ -162,7 +200,7 @@ export function MobileMenuDrawer({
               onClick={() => handleNavigation("/")}
               type="button"
             >
-              <Home size={18} aria-hidden="true" />
+              <OpenDoorHomeIcon size={18} aria-hidden="true" />
               <span>홈</span>
             </button>
           )}
@@ -339,6 +377,10 @@ export function MobileMenuDrawer({
                   <button className={`mobileMenuAction ${isSavedContentsPage ? "active" : ""}`} onClick={() => handleNavigation("/saved-contents")} type="button">
                     <Bookmark size={18} />
                     <span>내 보관함</span>
+                  </button>
+                  <button className="mobileMenuAction" type="button" aria-haspopup="dialog" onClick={handleNotices}>
+                    <Megaphone size={18} aria-hidden="true" />
+                    <span>공지 사항</span>
                   </button>
                   <button
                     className="mobileMenuAction logout"

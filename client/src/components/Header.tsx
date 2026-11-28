@@ -1,7 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
-import { supabase } from "@/lib/supabase";
 import { useState, useRef, useEffect } from "react";
 import { useLocation, useSearch, Link } from "wouter";
 import { ChevronDown, Menu, UserRound } from "lucide-react";
@@ -13,23 +12,16 @@ import { studioLinks } from "@/lib/studioNavigation";
 
 interface HeaderProps {
   onOpenMyPageModal?: () => void;
+  onOpenNotices: () => void;
   onToggleMobileMenu?: (panelType: "menu" | "account") => void;
   onMobileProfileClick?: () => void;
   mobileAccountOpen?: boolean;
   onGuestMenuAccess?: (path?: string, onBrowse?: () => void) => boolean;
 }
 
-type NoticeItem = {
-  id: string;
-  title: string;
-  body: string;
-  created_at: string;
-};
-
-const NOTICE_LAST_SEEN_KEY = "contents-view-last-seen-notice-id";
-
 export default function Header({ 
-  onOpenMyPageModal, 
+  onOpenMyPageModal,
+  onOpenNotices,
   onToggleMobileMenu,
   onMobileProfileClick,
   mobileAccountOpen,
@@ -40,14 +32,11 @@ export default function Header({
   const search = useSearch();
   const activeCommerceTab = location === "/commerce" ? getCommerceTab(search) : null;
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isNoticeOpen, setIsNoticeOpen] = useState(false);
-  const [notices, setNotices] = useState<NoticeItem[]>([]);
   const [openTrendMenu, setOpenTrendMenu] = useState(false);
   const [openNewsMenu, setOpenNewsMenu] = useState(false);
   const [openCommerceMenu, setOpenCommerceMenu] = useState(false);
   const [openStudioMenu, setOpenStudioMenu] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
   const trendMenuRef = useRef<HTMLDivElement>(null);
   const newsMenuRef = useRef<HTMLDivElement>(null);
   const commerceMenuRef = useRef<HTMLDivElement>(null);
@@ -64,33 +53,6 @@ export default function Header({
     { name: "커뮤니티 트렌드", path: "/community" },
     { name: "검색 트렌드", path: "/trends/google" },
   ];
-
-  const latestNoticeId = notices[0]?.id ?? null;
-  const lastSeenNoticeId = typeof window === "undefined"
-    ? null
-    : window.localStorage.getItem(NOTICE_LAST_SEEN_KEY);
-  const hasUnreadNotice = Boolean(latestNoticeId && latestNoticeId !== lastSeenNoticeId);
-
-  const loadNotices = async () => {
-    if (!supabase) return;
-
-    const { data, error } = await supabase
-      .from("notices")
-      .select("id,title,body,created_at")
-      .eq("is_published", true)
-      .order("created_at", { ascending: false })
-      .limit(10);
-
-    if (!error && data) {
-      setNotices(data as NoticeItem[]);
-    }
-  };
-
-  useEffect(() => {
-    loadNotices();
-    const intervalId = window.setInterval(loadNotices, 60000);
-    return () => window.clearInterval(intervalId);
-  }, []);
 
   // 트렌드 메뉴 외부 클릭 시 닫기
   useEffect(() => {
@@ -165,19 +127,6 @@ export default function Header({
       return () => document.removeEventListener("mousedown", handleClickOutside);
     }
   }, [isDropdownOpen]);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (noticeRef.current && !noticeRef.current.contains(event.target as Node)) {
-        setIsNoticeOpen(false);
-      }
-    }
-
-    if (isNoticeOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
-    }
-  }, [isNoticeOpen]);
 
   const handleTrendMenuHover = (isHovering: boolean) => {
     if (trendMenuTimeoutRef.current) {
@@ -266,15 +215,6 @@ export default function Header({
     onOpenMyPageModal?.();
   };
 
-  const handleNoticeClick = () => {
-    const nextOpen = !isNoticeOpen;
-    setIsNoticeOpen(nextOpen);
-
-    if (!isNoticeOpen && latestNoticeId) {
-      window.localStorage.setItem(NOTICE_LAST_SEEN_KEY, latestNoticeId);
-    }
-  };
-
   // Determine YouTube API status based on actual connection test result
   const getYouTubeApiStatus = () => {
     if (!isAuthenticated) return null;
@@ -302,18 +242,6 @@ export default function Header({
         {/* 모바일: 오른쪽 알림/메뉴 버튼 */}
         <div className="mobileMenuButtonWrapper">
           <button
-            className="mobileHeaderIconButton"
-            type="button"
-            aria-label="공지사항"
-            onClick={handleNoticeClick}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-            {hasUnreadNotice && <span className="notificationUnreadDot" />}
-          </button>
-          <button
             className="mobileMenuButton mobileMenuButtonLeft"
             onClick={() => onToggleMobileMenu?.("menu")}
             type="button"
@@ -325,8 +253,8 @@ export default function Header({
             className="mobileMenuButton mobileProfileButton"
             type="button"
             aria-label="프로필"
-            aria-haspopup={isAuthenticated ? "dialog" : undefined}
-            aria-expanded={isAuthenticated ? Boolean(mobileAccountOpen) : undefined}
+            aria-haspopup="dialog"
+            aria-expanded={Boolean(mobileAccountOpen)}
             aria-controls={mobileAccountOpen ? "mobile-account-drawer" : undefined}
             disabled={authLoading}
             onClick={onMobileProfileClick}
@@ -342,26 +270,6 @@ export default function Header({
               <UserRound size={22} aria-hidden="true" />
             )}
           </button>
-          {isNoticeOpen && (
-            <div className="noticePopover mobileNoticePopover">
-              <div className="noticePopoverHeader">공지사항</div>
-              {notices.length > 0 ? (
-                <div className="noticeList">
-                  {notices.map(notice => (
-                    <article key={notice.id} className="noticeItem">
-                      <div className="noticeItemTitle">{notice.title}</div>
-                      <div className="noticeItemBody">{notice.body}</div>
-                      <time className="noticeItemDate">
-                        {new Date(notice.created_at).toLocaleDateString("ko-KR")}
-                      </time>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <div className="noticeEmpty">등록된 공지가 없습니다.</div>
-              )}
-            </div>
-          )}
         </div>
 
         {/* 로고 중앙 배치 */}
@@ -553,42 +461,6 @@ export default function Header({
             </button>
           )}
 
-          {/* 데스크톡: 알림 아이콘 */}
-          <div className="notificationArea desktopOnly" ref={noticeRef}>
-            <button
-              className="notificationButton"
-              type="button"
-              aria-label="공지사항"
-              onClick={handleNoticeClick}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-              </svg>
-              {hasUnreadNotice && <span className="notificationUnreadDot" />}
-            </button>
-            {isNoticeOpen && (
-              <div className="noticePopover">
-                <div className="noticePopoverHeader">공지사항</div>
-                {notices.length > 0 ? (
-                  <div className="noticeList">
-                    {notices.map(notice => (
-                      <article key={notice.id} className="noticeItem">
-                        <div className="noticeItemTitle">{notice.title}</div>
-                        <div className="noticeItemBody">{notice.body}</div>
-                        <time className="noticeItemDate">
-                          {new Date(notice.created_at).toLocaleDateString("ko-KR")}
-                        </time>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="noticeEmpty">등록된 공지가 없습니다.</div>
-                )}
-              </div>
-            )}
-          </div>
-
           {/* 데스크톡: 프로필 영역 */}
           <div className="profileArea desktopOnly" ref={dropdownRef}>
             {isAuthenticated && user ? (
@@ -629,6 +501,12 @@ export default function Header({
                   <Link href="/saved-contents" className="dropdownItem" onClick={() => setIsDropdownOpen(false)}>
                     내 보관함
                   </Link>
+                  <button className="dropdownItem" type="button" aria-haspopup="dialog" onClick={() => {
+                    setIsDropdownOpen(false);
+                    onOpenNotices();
+                  }}>
+                    공지 사항
+                  </button>
                   {user.role === "admin" && (
                     <Link
                       href="/admin"

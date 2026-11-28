@@ -3,6 +3,7 @@ import { ChevronRight, createLucideIcon, LayoutGrid, X } from "lucide-react";
 import { Drawer } from "vaul";
 import { Link, useLocation, useSearch } from "wouter";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { OpenDoorHomeIcon } from "@/components/OpenDoorHomeIcon";
 import { commerceLinks, getCommerceTab } from "@/lib/commerceNavigation";
 import { newsLinks } from "@/lib/newsNavigation";
 import { studioLinks } from "@/lib/studioNavigation";
@@ -21,6 +22,7 @@ const creatorLinks = [
 const bottomMenus = {
   creator: { title: "크리에이터 트렌드", pages: creatorLinks },
   news: { title: "뉴스 트렌드", pages: newsLinks },
+  commerce: { title: "커머스 트렌드", pages: commerceLinks },
   studio: { title: "스튜디오", pages: studioLinks },
 } satisfies Record<string, MenuGroup>;
 
@@ -33,18 +35,19 @@ const contentGroups: MenuGroup[] = [
   bottomMenus.studio,
 ];
 
-const OpenDoorHome = createLucideIcon("OpenDoorHome", [
-  ["path", { d: "M9 21H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1z", key: "outline" }],
-]);
-
 const RoundedPlay = createLucideIcon("RoundedPlay", [
   ["path", { d: "M5 5.5a2 2 0 0 1 3-1.73l11 6.5a2 2 0 0 1 0 3.46l-11 6.5A2 2 0 0 1 5 18.5z", key: "outline" }],
+]);
+
+const CommerceBagIcon = createLucideIcon("CommerceBag", [
+  ["path", { d: "M7.2 3.5h9.6a2.6 2.6 0 0 1 2.6 2.4l1.1 11.8a2.6 2.6 0 0 1-2.6 2.8H6.1a2.6 2.6 0 0 1-2.6-2.8L4.6 5.9a2.6 2.6 0 0 1 2.6-2.4Z", strokeWidth: "1.6", key: "outline" }],
+  ["path", { d: "M8 8a4 4 0 0 0 8 0", strokeWidth: "1.6", key: "handle" }],
 ]);
 
 const NewsPageIcon = createLucideIcon("NewsPage", [
   ["path", { d: "M7 6H5a2 2 0 0 0-2 2v10a3 3 0 0 0 3 3h13a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v13", strokeWidth: "1.6", key: "outline" }],
   ["rect", { x: "9.5", y: "5.8", width: "4.5", height: "4.5", rx: "0.4", strokeWidth: "1.2", key: "image" }],
-  ["path", { d: "M16 6h2.5M16 8h2.5M16 10h2.5M9.5 13h9m-9 2.5H13m2 0h3.5m-9 2.5H13m2 0h3.5", strokeWidth: "1.2", key: "article" }],
+  ["path", { d: "M9.5 13h9M9.5 15.5h9M9.5 18h9", strokeWidth: "1.2", key: "article" }],
 ]);
 
 const NetworkGraphIcon = createLucideIcon("NetworkGraph", [
@@ -56,10 +59,10 @@ const NetworkGraphIcon = createLucideIcon("NetworkGraph", [
 ]);
 
 const navButtons = [
-  { id: "home", label: "홈", Icon: OpenDoorHome },
   { id: "creator", label: "크리에이터 트렌드", Icon: NetworkGraphIcon },
-  { id: "sections", label: "전체 메뉴", Icon: LayoutGrid },
   { id: "news", label: "뉴스", Icon: NewsPageIcon },
+  { id: "sections", label: "전체 메뉴", Icon: LayoutGrid },
+  { id: "commerce", label: "커머스 트렌드", Icon: CommerceBagIcon },
   { id: "studio", label: "스튜디오", Icon: RoundedPlay },
 ] as const;
 
@@ -217,7 +220,7 @@ export default function MobilePrimaryNav({ onNavigate }: {
       start = null;
       if (!mobile.matches || event.touches.length !== 1 || !navRef.current?.getClientRects().length) return;
       if (document.querySelector("[role='dialog'][data-state='open'], .mobileMenuDrawer.open, .mypageModalContainer")) return;
-      if (event.target instanceof Element && event.target.closest(".trend-cards-carousel, .tabMenu, .youtubeTrendFilters, .supportChat, #coupang-category-rail, form, a, button")) return;
+      if (event.target instanceof Element && event.target.closest(".trend-cards-carousel, .savedContentsPreviewRail, .tabMenu, .youtubeTrendFilters, .supportChat, #coupang-category-rail, form, a, button")) return;
       const { clientX: x, clientY: y, identifier: id } = event.touches[0];
       if (x >= 12 && x <= 48) start = { x, y, id };
     }
@@ -261,11 +264,11 @@ export default function MobilePrimaryNav({ onNavigate }: {
     <>
       <nav ref={navRef} data-drawer-open={open && view === "sections"} aria-label="모바일 메인 메뉴" className="mobilePrimaryNav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/10 px-2 pb-[env(safe-area-inset-bottom,0px)] md:hidden">
         {navButtons.map(({ id, label, Icon }) => {
-          const drawerButton = id !== "home";
-          const current = id === "home" && location === "/"
+          const current = id === "creator" && creatorLinks.some(page => page.href === location)
             || id === "news" && (location === "/news" || location.startsWith("/news/"))
+            || id === "commerce" && location === "/commerce"
             || id === "studio" && (location === "/ai-studio" || location.startsWith("/ai-studio/"));
-          const active = drawerButton && open && view === id;
+          const active = open && view === id;
           return (
             <button
               key={id}
@@ -273,14 +276,10 @@ export default function MobilePrimaryNav({ onNavigate }: {
               aria-label={label}
               title={label}
               aria-current={current ? "page" : undefined}
-              aria-haspopup={drawerButton ? "dialog" : undefined}
-              aria-expanded={drawerButton ? active : undefined}
+              aria-haspopup="dialog"
+              aria-expanded={active}
               className={`${itemClass} ${active ? "text-sky-300" : "text-slate-300"}`}
               onClick={event => {
-                if (id === "home") {
-                  onNavigate("/");
-                  return;
-                }
                 openerRef.current = event.currentTarget;
                 setView(id);
                 setOpen(true);
@@ -318,7 +317,7 @@ export default function MobilePrimaryNav({ onNavigate }: {
                 className={cn(drawerItemClass, "flex min-h-10 items-center gap-2.5 text-sm font-medium")}
                 onClick={event => handleLink(event, "/")}
               >
-                <OpenDoorHome size={18} aria-hidden="true" />
+                <OpenDoorHomeIcon size={18} aria-hidden="true" />
                 홈
               </Link>
               {contentGroups.map(({ title, pages }) => (

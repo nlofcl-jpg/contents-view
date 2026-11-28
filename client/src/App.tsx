@@ -27,6 +27,7 @@ import Admin from "@/pages/Admin";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import TermsOfService from "@/pages/TermsOfService";
 import MyPageModal from "@/components/MyPageModal";
+import NoticesDialog from "@/components/NoticesDialog";
 import { MobileMenuDrawer } from "@/components/MobileMenuDrawer";
 import GuestAccessPrompt from "@/components/GuestAccessPrompt";
 import { Route, Switch, Router as WouterRouter } from "wouter";
@@ -84,6 +85,7 @@ function App() {
   const isTermsPage = location === "/terms" || location === "/terms/";
   const { isAuthenticated, loading: authLoading } = useAuth();
   const [isMyPageModalOpen, setIsMyPageModalOpen] = useState(false);
+  const [noticesOpen, setNoticesOpen] = useState(false);
   const mainContentRef = useRef<HTMLElement>(null);
 
   const [mobilePanelType, setMobilePanelType] = useState<"account" | "menu" | null>(null);
@@ -137,12 +139,7 @@ function App() {
   };
 
   const openMobileAccount = () => {
-    if (authLoading) return;
-    if (isAuthenticated) setMobilePanelType("account");
-    else if (location !== "/login") {
-      const params = new URLSearchParams({ redirect: location + window.location.search });
-      setLocation(`/login?${params}`);
-    }
+    if (!authLoading) setMobilePanelType("account");
   };
 
   useEffect(() => {
@@ -170,9 +167,10 @@ function App() {
                 {isTermsPage ? <TermsOfService /> : <PrivacyPolicy />}
               </main>
             ) : (
-            <div className="app" data-account-menu-open={mobilePanelType === "account" && isAuthenticated}>
+            <div className="app" data-account-menu-open={mobilePanelType === "account"}>
             <Header
               onOpenMyPageModal={() => setIsMyPageModalOpen(true)}
+              onOpenNotices={() => setNoticesOpen(true)}
               onGuestMenuAccess={requestGuestMenuAccess}
               onMobileProfileClick={openMobileAccount}
               mobileAccountOpen={mobilePanelType === "account"}
@@ -184,6 +182,7 @@ function App() {
               panelType={mobilePanelType}
               onClose={() => setMobilePanelType(null)}
               onOpenMyPageModal={() => setIsMyPageModalOpen(true)}
+              onOpenNotices={() => setNoticesOpen(true)}
               onNavigate={() => setMobilePanelType(null)}
               onGuestMenuAccess={requestGuestMenuAccess}
             />
@@ -199,6 +198,7 @@ function App() {
             <SupportChat />
 
             <MyPageModal isOpen={isMyPageModalOpen} onClose={() => setIsMyPageModalOpen(false)} />
+            <NoticesDialog open={noticesOpen && isAuthenticated} onOpenChange={setNoticesOpen} />
             <GuestAccessPrompt
               open={guestMenuTarget !== undefined}
               onBrowse={continueAsGuest}

@@ -495,55 +495,7 @@ a {
 
 @media (max-width: 768px) {
   .siteFooter {
-    display: flex;
-    flex-direction: column;
-    margin-top: 20px;
-    padding-top: 8px;
-  }
-
-  .siteFooterInner {
-    display: contents;
-  }
-
-  .siteFooterBrand {
     display: none;
-  }
-
-  .siteFooterSocialIcons {
-    display: none;
-  }
-
-  .siteFooterBottom {
-    order: 1;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    margin-top: 0;
-    padding-top: 8px;
-    border-top: 0;
-  }
-
-  .siteFooterBottom > span:last-child {
-    display: none;
-  }
-
-  .siteFooterLegalLinks {
-    justify-content: center;
-    gap: 12px;
-    padding-bottom: 0;
-    color: #8fa3be;
-    font-size: 11px;
-    line-height: 1.5;
-  }
-
-  .siteFooterLegalLinks a {
-    font-size: inherit;
-    transition: color 0.15s ease;
-    white-space: nowrap;
-  }
-
-  .siteFooterLegalLinks a:hover {
-    color: #ffffff;
   }
 
   .privacyPage {
@@ -832,7 +784,7 @@ a {
   display: flex;
   align-items: center;
   padding: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid transparent;
   background: rgba(7, 10, 17, 0.72);
   backdrop-filter: blur(18px);
   width: 100%;
@@ -1027,9 +979,10 @@ a {
   
   .headerBrandWrapper {
     position: absolute;
-    left: 16px;
+    left: 50%;
     top: 50%;
-    transform: translateY(-50%);
+    width: max-content;
+    transform: translate(-50%, -50%);
     z-index: 9;
   }
   
@@ -1185,13 +1138,8 @@ a {
     gap: 4px;
   }
 
-  .header .mobileHeaderIconButton,
   .header .mobileMenuButtonLeft {
     display: flex;
-  }
-
-  .header .mobileNoticePopover {
-    display: block;
   }
 
   .headerBrand {
@@ -1339,69 +1287,8 @@ a {
 
 
 
-.notificationArea {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.notificationButton {
-  position: relative;
-  width: auto;
-  height: auto;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  color: #b7c5de;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  transition: color 0.2s ease;
-}
-
-.notificationButton:hover {
-  color: #ffffff;
-}
-
-.notificationButton svg {
-  width: 20px;
-  height: 20px;
-  stroke: currentColor;
-}
-
-.notificationUnreadDot {
-  position: absolute;
-  top: -3px;
-  right: -4px;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: #ef4444;
-  box-shadow: 0 0 0 2px rgba(5, 10, 20, 0.95);
-}
-
-.noticePopover {
-  position: absolute;
-  top: calc(100% + 14px);
-  right: -10px;
-  width: min(360px, calc(100vw - 32px));
-  max-height: 420px;
-  overflow: hidden;
-  border: 1px solid rgba(59, 130, 246, 0.24);
-  border-radius: 8px;
-  background: rgba(12, 18, 32, 0.98);
-  box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  z-index: 80;
-  animation: slideDown 0.15s ease-out;
-}
-
-.noticePopoverHeader {
-  padding: 14px 16px;
+.noticeDialogHeader {
+  padding: 8px 36px 12px 8px;
   border-bottom: 1px solid rgba(148, 163, 184, 0.12);
   color: #f8fafc;
   font-size: 14px;
@@ -1409,7 +1296,7 @@ a {
 }
 
 .noticeList {
-  max-height: 360px;
+  max-height: min(360px, 60dvh);
   overflow-y: auto;
 }
 
@@ -1449,19 +1336,6 @@ a {
   color: #94a3b8;
   font-size: 13px;
   text-align: center;
-}
-
-.mobileNoticePopover {
-  display: none;
-  top: calc(100% + 8px);
-  right: 0;
-  width: min(300px, calc(100vw - 24px));
-}
-
-@media (max-width: 768px) {
-  .mobileNoticePopover {
-    display: block;
-  }
 }
 
 .profileArea {
@@ -5300,8 +5174,7 @@ a {
 }
 
 @media (max-width: 768px) {
-  .heroSearch.naverAnalysisComposer,
-  .heroSearch.newsAnalysisComposer {
+  .heroSearch:is(.naverAnalysisComposer, .newsAnalysisComposer, .savedContentsUrlComposer) {
     box-shadow:
       -4px 0 18px -5px rgb(var(--view-logo-blue) / 0.38),
       4px 0 18px -5px rgb(var(--view-logo-violet) / 0.34),
@@ -5316,22 +5189,21 @@ a {
   font-weight: 600;
 }
 
-.heroSearch.naverAnalysisComposer,
-.heroSearch.newsAnalysisComposer {
+.heroSearch:is(.naverAnalysisComposer, .newsAnalysisComposer, .savedContentsUrlComposer) {
   --search-glow-corner-radius: 26px;
   align-self: center;
   margin-top: 0;
   margin-inline: auto;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  padding: 3px 5px;
+  padding: 3px 5px 3px 12px;
   border-radius: 999px;
 }
 
-.heroSearch.naverAnalysisComposer,
-.heroSearch.newsAnalysisComposer {
-  grid-template-columns: minmax(0, 1fr) auto;
-  padding-inline-start: 12px;
+.savedContentsUrlComposer .heroSearchButton {
+  width: 64px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 @media (max-width: 768px) {
@@ -5341,13 +5213,12 @@ a {
 }
 
 @media (min-width: 1024px) {
-  .heroSearch.naverAnalysisComposer,
-  .heroSearch.newsAnalysisComposer {
+  .heroSearch:is(.naverAnalysisComposer, .newsAnalysisComposer, .savedContentsUrlComposer) {
     --search-glow-corner-radius: 29px;
     width: min(100%, 720px);
   }
 
-  :is(.naverAnalysisComposer, .newsAnalysisComposer) .heroSearchInput {
+  :is(.naverAnalysisComposer, .newsAnalysisComposer, .savedContentsUrlComposer) .heroSearchInput {
     height: 46px;
   }
 }
@@ -6551,19 +6422,6 @@ input[type="date"].youtubeSelect {
     gap: 12px;
   }
 
-  .notificationButton {
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .notificationButton svg {
-    width: 18px;
-    height: 18px;
-  }
-
   .profileArea {
     display: none;
   }
@@ -6685,11 +6543,6 @@ input[type="date"].youtubeSelect {
     font-size: 14px;
   }
 
-  .notificationButton svg {
-    width: 16px;
-    height: 16px;
-  }
-
   .avatar {
     width: 28px;
     height: 28px;
@@ -6796,26 +6649,6 @@ input[type="date"].youtubeSelect {
   justify-content: center;
 }
 
-.mobileHeaderIconButton {
-  display: none;
-  position: relative;
-  width: 40px;
-  height: 40px;
-  border: none;
-  background: transparent;
-  color: #e0e7ff;
-  cursor: pointer;
-  border-radius: 8px;
-  transition: all 0.2s ease;
-  align-items: center;
-  justify-content: center;
-}
-
-.mobileHeaderIconButton:hover {
-  background: rgba(59, 130, 246, 0.12);
-  color: #93c5fd;
-}
-
 .mobileMenuButton:hover {
   background: rgba(59, 130, 246, 0.12);
   color: #93c5fd;
@@ -6839,8 +6672,7 @@ input[type="date"].youtubeSelect {
 }
 
 @media (max-width: 768px) {
-  .mobileMenuButton,
-  .mobileHeaderIconButton {
+  .mobileMenuButton {
     display: flex;
   }
   
@@ -8378,14 +8210,6 @@ input[type="date"].youtubeSelect {
   gap: 48px;
 }
 
-.savedContentsTabsArea {
-  position: relative;
-  width: max-content;
-  max-width: 100%;
-  margin: 0 auto;
-  overflow: visible;
-}
-
 .savedContentsTabs {
   display: flex;
   align-items: center;
@@ -8393,11 +8217,14 @@ input[type="date"].youtubeSelect {
   gap: 0;
   width: max-content;
   max-width: 100%;
+  margin-inline: auto;
   padding: 4px;
   border: 1px solid rgba(71, 85, 105, 0.8);
   border-radius: 999px;
   background: rgba(2, 6, 23, 0.55);
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -8406,12 +8233,12 @@ input[type="date"].youtubeSelect {
 }
 
 .savedContentsTab {
+  flex: 0 0 auto;
   height: 36px;
   min-width: 92px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
   padding: 0 20px;
   border: 0;
   border-radius: 999px;
@@ -8424,98 +8251,19 @@ input[type="date"].youtubeSelect {
   transition: background 0.18s ease, color 0.18s ease;
 }
 
-.savedContentsTab:hover {
+.savedContentsTab:not(:disabled):hover {
   color: #ffffff;
+}
+
+.savedContentsTab:disabled {
+  opacity: 0.65;
+  cursor: default;
 }
 
 .savedContentsTab.active {
   color: #ffffff;
   background: #2563eb;
   box-shadow: 0 8px 18px rgba(15, 62, 150, 0.32);
-}
-
-.savedContentsTabIcon {
-  color: #38bdf8;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.savedContentsBrandIcon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  object-fit: contain;
-}
-
-.sectionIcon .savedContentsBrandIcon {
-  width: 24px;
-  height: 24px;
-}
-
-.savedContentsTabDropdown {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-}
-
-.savedContentsTab {
-  flex: 0 0 auto;
-}
-
-.savedContentsTabWithChevron {
-  padding-right: 16px;
-}
-
-.savedContentsTabChevron {
-  color: #93c5fd;
-  transition: transform 0.18s ease;
-}
-
-.savedContentsTabChevron.open {
-  transform: rotate(180deg);
-}
-
-.savedContentsTabMenu {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 8px);
-  left: 6px;
-  min-width: 168px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px;
-  border: 1px solid rgba(59, 130, 246, 0.22);
-  border-radius: 12px;
-  background: rgba(8, 17, 32, 0.98);
-  box-shadow: 0 18px 40px rgba(2, 8, 23, 0.46);
-}
-
-.savedContentsTabMenuItem {
-  min-height: 34px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #cbd5e1;
-  font-size: 13px;
-  font-weight: 400;
-  text-align: left;
-  cursor: pointer;
-}
-
-.savedContentsTabMenuItem:hover {
-  background: rgba(59, 130, 246, 0.1);
-  color: #f8fafc;
-}
-
-.savedContentsTabMenuItem.active {
-  background: rgba(14, 165, 233, 0.18);
-  color: #f8fafc;
 }
 
 .savedContentsSection {
@@ -8525,98 +8273,67 @@ input[type="date"].youtubeSelect {
   width: 100%;
 }
 
-.savedContentsVideoHeader {
-  position: relative;
-  min-height: 60px;
+.savedContentsOverview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
 }
 
-.sectionHeader.savedContentsVideoHeader {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.savedContentsVideoUrlForm {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: min(100%, 590px);
-  height: 44px;
-  padding: 4px;
-  border: 1px solid rgba(148, 163, 184, 0.6);
-  border-radius: 999px;
-  background: #f1f5f9;
-}
-
-.savedContentsVideoUrlForm:focus-within {
-  border-color: #60a5fa;
-}
-
-.savedContentsVideoUrlForm input {
-  flex: 1;
+.savedContentsPreview {
   min-width: 0;
-  height: 100%;
-  padding: 0 14px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #0f172a;
-  font-size: 13px;
 }
 
-.savedContentsVideoUrlForm input::placeholder {
-  color: #64748b;
-}
-
-.savedContentsVideoUrlForm button {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 82px;
-  height: 34px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: #2563eb;
-  color: #fff;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.savedContentsVideoUrlForm button:hover:not(:disabled) {
-  background: #3b82f6;
-}
-
-.savedContentsVideoUrlForm button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.sectionHeader {
+.savedContentsPreviewHeading {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-bottom: 16px;
-  border-bottom: 2px solid rgba(34, 211, 238, 0.2);
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
 }
 
-.sectionIcon {
-  font-size: 24px;
-  flex-shrink: 0;
-  color: #22d3ee;
-}
-
-.sectionTitle {
+.savedContentsPreviewHeading h2 {
   margin: 0;
+  color: #f8fafc;
   font-size: 18px;
   font-weight: 600;
-  color: #ffffff;
-  letter-spacing: -0.01em;
+}
+
+.savedContentsPreviewHeading a {
+  flex-shrink: 0;
+  padding-block: 6px;
+  color: #a9b8cd;
+  font-size: 13px;
+}
+
+.savedContentsPreviewHeading a:hover {
+  color: #fff;
+}
+
+.savedContentsPreviewRail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(136px, 23%, 184px);
+  gap: 12px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #34445a transparent;
+  padding-block: 2px 8px;
+}
+
+.savedContentsPreviewRailYouTube {
+  grid-auto-columns: clamp(184px, 28%, 300px);
+}
+
+.savedContentsPreviewRail > * {
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+.savedContentsPreview .savedContentsStatus {
+  min-height: 88px;
 }
 
 .contentListArea {
@@ -8930,22 +8647,6 @@ input[type="date"].youtubeSelect {
 }
 
 /* Responsive */
-@media (max-width: 900px) {
-  .savedContentsVideoHeader {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    height: auto;
-  }
-
-  .savedContentsVideoUrlForm {
-    position: static;
-    max-width: 100%;
-    justify-self: center;
-    margin: 4px auto 0;
-    transform: none;
-  }
-}
-
 @media (max-width: 1024px) {
   .savedContentsPageContainer {
     padding: 56px 40px 80px;
@@ -8956,9 +8657,6 @@ input[type="date"].youtubeSelect {
     gap: 40px;
   }
 
-  .sectionTitle {
-    font-size: 17px;
-  }
 }
 
 @media (max-width: 768px) {
@@ -8969,19 +8667,6 @@ input[type="date"].youtubeSelect {
 
   .savedContentsSections {
     gap: 32px;
-  }
-
-  .sectionHeader {
-    gap: 10px;
-    padding-bottom: 12px;
-  }
-
-  .sectionIcon {
-    font-size: 20px;
-  }
-
-  .sectionTitle {
-    font-size: 16px;
   }
 
   .savedContentsStatus {
@@ -9016,19 +8701,6 @@ input[type="date"].youtubeSelect {
     min-width: 72px;
     padding: 0 14px;
     font-size: 13px;
-  }
-
-  .sectionHeader {
-    gap: 8px;
-    padding-bottom: 10px;
-  }
-
-  .sectionIcon {
-    font-size: 18px;
-  }
-
-  .sectionTitle {
-    font-size: 15px;
   }
 
   .savedContentsStatus {
@@ -9233,7 +8905,6 @@ input[type="date"].youtubeSelect {
   flex-direction: column;
   gap: 12px;
   background: rgba(15, 23, 42, 0.4);
-  border: 1px solid rgba(34, 211, 238, 0.15);
   border-radius: 8px;
   overflow: hidden;
   transition: all 0.2s ease;
@@ -9241,7 +8912,6 @@ input[type="date"].youtubeSelect {
 
 .youtubeContentCard:hover {
   background: rgba(15, 23, 42, 0.6);
-  border-color: rgba(34, 211, 238, 0.3);
   transform: translateY(-2px);
 }
 
