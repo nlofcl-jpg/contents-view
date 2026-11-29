@@ -66,7 +66,7 @@ const navButtons = [
   { id: "studio", label: "스튜디오", Icon: RoundedPlay },
 ] as const;
 
-const itemClass = "grid h-16 w-full min-w-0 place-items-center rounded focus-visible:outline-2 focus-visible:outline-sky-300";
+const itemClass = "grid h-[var(--mobile-primary-nav-row-height,64px)] w-full min-w-0 place-items-center rounded focus-visible:outline-2 focus-visible:outline-sky-300";
 const drawerItemClass = "block w-full rounded py-2 text-left text-[13px] text-slate-300 no-underline hover:text-white focus-visible:outline-2 focus-visible:outline-sky-300 aria-[current=page]:text-sky-300";
 const bottomMenuTitleClearance = 28;
 
@@ -191,7 +191,6 @@ export default function MobilePrimaryNav({ onNavigate }: {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<MenuView>("sections");
   const bottomMenu = view === "sections" ? null : bottomMenus[view];
-  const navRef = useRef<HTMLElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
 
   function restoreFocus(event: Event) {
@@ -214,55 +213,16 @@ export default function MobilePrimaryNav({ onNavigate }: {
 
   useEffect(() => {
     const mobile = window.matchMedia("(width < 768px)");
-    let start: { x: number; y: number; id: number } | null = null;
-
-    function onTouchStart(event: TouchEvent) {
-      start = null;
-      if (!mobile.matches || event.touches.length !== 1 || !navRef.current?.getClientRects().length) return;
-      if (document.querySelector("[role='dialog'][data-state='open'], .mobileMenuDrawer.open, .mypageModalContainer")) return;
-      if (event.target instanceof Element && event.target.closest(".trend-cards-carousel, .savedContentsPreviewRail, .tabMenu, .youtubeTrendFilters, .supportChat, #coupang-category-rail, form, a, button")) return;
-      const { clientX: x, clientY: y, identifier: id } = event.touches[0];
-      if (x >= 12 && x <= 48) start = { x, y, id };
-    }
-
-    function onTouchEnd(event: TouchEvent) {
-      if (!start) return;
-      const origin = start;
-      start = null;
-      const touch = Array.from(event.changedTouches).find(item => item.identifier === origin.id);
-      if (!touch) return;
-      const travel = touch.clientX - origin.x;
-      if (travel >= 50 && travel > Math.abs(touch.clientY - origin.y) * 1.5) {
-        openerRef.current = null;
-        setView("sections");
-        setOpen(true);
-      }
-    }
-
-    function cancelTouch() {
-      start = null;
-    }
-
-    function onBreakpointChange() {
-      start = null;
+    const closeOnDesktop = () => {
       if (!mobile.matches) setOpen(false);
-    }
-
-    document.addEventListener("touchstart", onTouchStart, { passive: true });
-    document.addEventListener("touchend", onTouchEnd, { passive: true });
-    document.addEventListener("touchcancel", cancelTouch, { passive: true });
-    mobile.addEventListener("change", onBreakpointChange);
-    return () => {
-      document.removeEventListener("touchstart", onTouchStart);
-      document.removeEventListener("touchend", onTouchEnd);
-      document.removeEventListener("touchcancel", cancelTouch);
-      mobile.removeEventListener("change", onBreakpointChange);
     };
+    mobile.addEventListener("change", closeOnDesktop);
+    return () => mobile.removeEventListener("change", closeOnDesktop);
   }, []);
 
   return (
     <>
-      <nav ref={navRef} data-drawer-open={open && view === "sections"} aria-label="모바일 메인 메뉴" className="mobilePrimaryNav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/10 px-2 pb-[env(safe-area-inset-bottom,0px)] md:hidden">
+      <nav data-drawer-open={open && view === "sections"} aria-label="모바일 메인 메뉴" className="mobilePrimaryNav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/10 px-2 pb-[env(safe-area-inset-bottom,0px)] md:hidden">
         {navButtons.map(({ id, label, Icon }) => {
           const current = id === "creator" && creatorLinks.some(page => page.href === location)
             || id === "news" && (location === "/news" || location.startsWith("/news/"))

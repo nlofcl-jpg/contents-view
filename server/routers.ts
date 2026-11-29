@@ -1,5 +1,6 @@
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
+import { fetchIssueLinkPreview } from "./issueLinkPreview";
 import { publicProcedure, protectedProcedure, adminProcedure, approvedProcedure, router } from "./_core/trpc";
 import * as db from "./db";
 import { z } from "zod";
@@ -1346,6 +1347,8 @@ async function getContentsViewLiveRanks() {
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
+  issueLinkPreview: adminProcedure.input(z.object({ href: z.string().max(2048) }))
+    .mutation(({ input }) => fetchIssueLinkPreview(input.href)),
   aiTest: createAiTestRouter(),
   coupang: createCoupangPartnersRouter(supabaseAdmin, process.env.API_KEY_ENCRYPTION_SECRET?.trim() || ENV.supabaseServiceRoleKey),
   partnership: router({

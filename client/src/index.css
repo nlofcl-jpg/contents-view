@@ -4409,7 +4409,7 @@ a {
 
 .issueBodyToolbar button {
   min-height: 34px;
-  border: 1px solid #334155;
+  border: 0;
   border-radius: 4px;
   background: #020617;
   color: #e2e8f0;
@@ -4423,33 +4423,33 @@ a {
 }
 
 .issueBodyToolbar button:hover {
-  border-color: #60a5fa;
+  background: rgb(59 130 246 / 14%);
 }
 
 .issueEditor {
   overflow: hidden;
-  border: 1px solid #334155;
   border-radius: 6px;
   background: rgba(2, 6, 23, 0.7);
 }
 
-.issueEditor:focus-within { border-color: #60a5fa; }
 .issueEditor .issueBodyToolbar { margin: 0; padding: 8px; border-bottom: 1px solid #334155; }
 .issueEditorControls, .issueEditorToolRail, .issueEditorHistory { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .issueEditorControls { padding: 0; border: 0; }
 .issueEditorAttachPlus { display: none; }
 .adminEditorSurface { display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 8px; background: rgb(15 23 42 / 60%); }
+.adminEditorSurface :is(input, select, textarea, button) { border: 0; }
+.adminEditorSurface :is(input, select, textarea, button):focus-visible,
+.issueLinkDialog :is(input, button):focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 
 @media (width < 768px) {
   .adminEditorSurface { padding: 12px; }
-  .adminEditorPage:has(.issueBodyToolbar) { margin-bottom: 48px; }
   .app:has(.adminEditorPage .issueBodyToolbar) > :is(.supportChatLauncher, .supportChat) { display: none; }
   .adminEditorPage .issueEditor .issueBodyToolbar {
     position: fixed;
-    inset: auto 10px calc(73px + env(safe-area-inset-bottom, 0px));
+    inset: auto 10px calc(var(--mobile-primary-nav-height) + 8px);
     z-index: 45;
     padding: 3px 5px;
-    border: 1px solid rgb(131 153 182 / 25%);
+    border: 0;
     border-radius: 6px;
     background: rgb(10 17 29 / 94%);
     backdrop-filter: blur(12px);
@@ -4479,33 +4479,55 @@ a {
   }
   .adminEditorPage .issueBodyToolbar button[aria-pressed="true"] { color: #93c5fd; background: rgb(59 130 246 / 14%); }
   .adminEditorPage .issueBodyToolbar button svg { width: 14px; height: 14px; }
-  .adminEditorPage .issueBodyToolbar .issueFontSizeTrigger { width: 19px; min-height: 28px; }
-  .adminEditorPage .issueFontSize { height: 29px; padding-right: 2px; }
-  .adminEditorPage .issueFontSize input { width: 34px; height: 27px; }
+  .adminEditorPage .issueBodyToolbar .issueFontSizeTrigger { width: 49px; }
   .adminEditorPage .issueFontColorGlyph { font-size: 14px; }
   .adminEditorPage .issueFontColorUnderline { inset-inline: 8px; height: 2px; }
 }
 .issueEditorControls button[aria-pressed="true"] { background: #1d4ed8; border-color: #60a5fa; }
 .issueEditorControls button:disabled { opacity: 0.4; cursor: default; }
-.issueFontSize { display: flex; align-items: center; height: 34px; border: 1px solid #334155; border-radius: 4px; padding-right: 8px; color: #94a3b8; font-size: 12px; }
-.issueFontSize input { width: 58px; height: 32px; padding: 0 4px 0 8px; background: transparent; color: #e2e8f0; font-size: 13px; outline: none; }
-.issueFontSize:focus-within { border-color: #60a5fa; }
-.issueBodyToolbar .issueFontSizeTrigger { width: 24px; min-height: 30px; border: 0; background: transparent; }
-.issueFontSizeMenu { width: 88px; padding: 4px; border-color: #334155; background: #0f172a; color: #e2e8f0; }
+.issueBodyToolbar .issueFontSizeTrigger { display: flex; justify-content: center; align-items: center; gap: 4px; width: 52px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.issueFontSizeMenu { width: 88px; padding: 4px; border: 0; background: #0f172a; color: #e2e8f0; }
 .issueFontSizeMenu > div { max-height: 224px; overflow-y: auto; }
 .issueFontSizeMenu button { display: block; width: 100%; padding: 5px 10px; border-radius: 3px; text-align: left; font-size: 13px; cursor: pointer; }
 .issueFontSizeMenu button:hover, .issueFontSizeMenu button:focus-visible { background: #1e293b; outline: none; }
 .issueFontSizeMenu button[aria-selected="true"] { background: #1d4ed8; color: #fff; }
-.issueLinkMenu { width: min(320px, calc(100vw - 32px)); padding: 8px; border-color: #334155; background: #0f172a; color: #e2e8f0; }
-.issueLinkMenu form { display: flex; align-items: center; gap: 6px; }
-.issueLinkMenu input { min-width: 0; flex: 1; height: 34px; padding-inline: 8px; border: 1px solid #334155; border-radius: 4px; font-size: 13px; }
-.issueLinkMenu button { display: grid; place-items: center; height: 34px; padding-inline: 8px; border-radius: 4px; background: #1e293b; cursor: pointer; font-size: 13px; }
-.issueLinkMenu button:hover { background: #334155; }
-.issueLinkMenu p { margin: 6px 2px 0; color: #fca5a5; font-size: 12px; }
+.issueLinkDialog { width: min(360px, calc(100vw - 32px)); padding: 16px; border: 0; background: #0f172a; color: #e2e8f0; }
+.issueLinkDialog input { width: 100%; height: 40px; padding-inline: 10px; border: 0; border-radius: 4px; background: #020617; font-size: 16px; }
+.issueLinkDialogActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.issueLinkDialog button { height: 36px; border-radius: 4px; background: #1e293b; cursor: pointer; font-size: 13px; }
+.issueLinkDialog button:hover { background: #334155; }
+.issueLinkDialog button[type="submit"] { background: #1d4ed8; color: #fff; }
+.issueLinkDialog button[type="submit"]:hover { background: #2563eb; }
+.issueLinkDialog p { margin: 8px 0 0; color: #fca5a5; font-size: 12px; }
+.issueLinkDialog .issueLinkCard { width: 100%; margin: 10px 0 0; }
+.issueLinkCard {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 420px);
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid rgb(148 163 184 / 18%);
+  border-radius: 6px;
+  background: #111c2e;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.issueRichContent a.issueLinkCard { text-decoration: none; }
+.issueRichContent a.issueLinkCard:hover { background: #16253a; }
+.issueEditor .issueLinkCard { cursor: pointer; }
+.issueEditor .issueLinkCard.ProseMirror-selectednode { outline: 2px solid #60a5fa; outline-offset: 2px; }
+.issueLinkCard[data-issue-link-align="center"] { margin-inline: auto; }
+.issueLinkCard[data-issue-link-align="right"] { margin-inline: auto 0; }
+.issueLinkCardSite { color: #f1f5f9; font-size: 14px; font-weight: 600; }
+.issueLinkCardDescription { color: #cbd5e1; font-size: 13px; line-height: 1.5; }
+.issueLinkCardAddress { overflow: hidden; color: #93b8ed; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+@media (width < 768px) {
+  .issueRichContent .issueLinkCard { max-width: 92%; }
+}
 .issueBodyToolbar .issueFontColorTrigger { position: relative; }
 .issueFontColorGlyph { padding-bottom: 4px; font-size: 17px; font-weight: 800; line-height: 1; }
 .issueFontColorUnderline { position: absolute; inset: auto 9px 5px; height: 3px; border-radius: 1px; }
-.issueFontColorMenu { width: 184px; padding: 10px; border-color: #334155; background: #0f172a; color: #e2e8f0; }
+.issueFontColorMenu { width: 184px; padding: 10px; border: 0; background: #0f172a; color: #e2e8f0; }
 .issueFontColorSwatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .issueFontColorSwatches button { height: 26px; border: 1px solid rgb(255 255 255 / 30%); border-radius: 4px; }
 .issueFontColorSwatches button[aria-pressed="true"],
@@ -5330,12 +5352,22 @@ a {
 @media (width < 768px) {
   .app:has(> .mobilePrimaryNav):not(:has(.heroAiPage)) > .mainContent {
     position: relative;
-    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+    padding-bottom: var(--mobile-page-end-gap);
+    scroll-padding-bottom: var(--mobile-page-end-gap);
   }
 
   .app:has(> .mobilePrimaryNav):not(:has(.heroAiPage)) {
     --mobile-nav-offset: 0px;
+    --mobile-primary-nav-row-height: 64px;
+    --mobile-primary-nav-height: calc(var(--mobile-primary-nav-row-height) + 1px + env(safe-area-inset-bottom, 0px));
+    --mobile-page-end-gap: 28px;
+    height: 100dvh;
+    padding-bottom: var(--mobile-primary-nav-height);
+  }
+
+  .app:has(.adminEditorPage .issueBodyToolbar) {
+    --mobile-page-end-gap: 72px;
   }
 
   .app:has(> .mobilePrimaryNav[data-drawer-open="true"]) {

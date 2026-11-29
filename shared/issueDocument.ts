@@ -62,6 +62,10 @@ export function issueFontColor(value: unknown): string | undefined {
 
 export function issueDocumentText(node: IssueNode): string {
   if (node.type === "text") return node.text || "";
+  if (node.type === "linkCard") {
+    const href = safeIssueUrl(node.attrs?.href);
+    return href ? (typeof node.attrs?.siteName === "string" ? node.attrs.siteName.trim().slice(0, 100) : "") || new URL(href).hostname : "";
+  }
   if (node.type === "hardBreak") return " ";
   return (node.content || []).map(issueDocumentText).join(
     ["paragraph", "heading", "text"].includes(node.type) ? "" : " "

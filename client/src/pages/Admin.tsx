@@ -696,9 +696,8 @@ function IssuesPanel({ table = "issues", editorTarget, onEditorChange }: AdminEd
       {error && <p className="text-sm text-red-300">{error}</p>}
 
       {isFormOpen && (
-      <div className="adminEditorSurface">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl font-medium text-slate-100">{editorTarget === "new" ? `새 ${label} 등록` : `${label} 수정`}</h1>
+      <>
+        <header className="flex flex-col items-start gap-3">
           <button
             type="button"
             className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-100"
@@ -707,7 +706,9 @@ function IssuesPanel({ table = "issues", editorTarget, onEditorChange }: AdminEd
           >
             <ChevronLeft size={15} aria-hidden="true" /> 목록
           </button>
-        </div>
+          <h1 className="text-2xl font-medium text-slate-100 sm:text-3xl">{editorTarget === "new" ? `새 ${label} 등록` : `${label} 수정`}</h1>
+        </header>
+      <div className="adminEditorSurface">
         {editorTarget !== "new" && editingId !== editorTarget ? (
           <p className="text-sm text-slate-400" role="status">{hasLoaded ? "게시물을 찾을 수 없습니다." : error ? "게시물을 불러오지 못했습니다." : "게시물을 불러오는 중입니다."}</p>
         ) : <>
@@ -893,6 +894,7 @@ function IssuesPanel({ table = "issues", editorTarget, onEditorChange }: AdminEd
         </div>
         </>}
       </div>
+      </>
       )}
 
       {!isFormOpen && <div>

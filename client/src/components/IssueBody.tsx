@@ -3,6 +3,7 @@ import { find } from "linkifyjs";
 import { readIssueDocument, safeIssueUrl, issueAlignment, issueFontColor, issueFontSize, issueImageWidth, type IssueNode } from "@shared/issueDocument";
 import { parseIssueBodyBlocks, parseIssueBodyLine } from "@shared/issueBody";
 import { newsBodyVideoKeyFromUrl, newsMediaHref } from "@shared/newsMedia";
+import { issueLinkCard } from "@shared/issueLinkCard";
 
 function renderInlineText(text: string) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
@@ -98,6 +99,16 @@ function RichNode({ node }: { node: IssueNode }) {
       const src = safeIssueUrl(node.attrs?.src);
       const key = src && newsBodyVideoKeyFromUrl(src);
       return key ? <video src={newsMediaHref(key)} controls playsInline preload="none" aria-label="본문 동영상" /> : null;
+    }
+    case "linkCard": {
+      const card = issueLinkCard(node.attrs);
+      return card ? (
+        <a className="issueLinkCard" data-issue-link-align={card.align} href={card.href} target="_blank" rel="noopener noreferrer">
+          <span className="issueLinkCardSite">{card.siteName}</span>
+          {card.description && <span className="issueLinkCardDescription">{card.description}</span>}
+          <span className="issueLinkCardAddress">{card.href}</span>
+        </a>
+      ) : null;
     }
     case "bulletList": return <ul>{children}</ul>;
     case "orderedList": return <ol start={Number.isInteger(node.attrs?.start) ? node.attrs?.start : 1}>{children}</ol>;

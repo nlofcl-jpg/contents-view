@@ -9,6 +9,17 @@ import { newsMediaHref } from "../shared/newsMedia";
 const serialize = (doc: IssueNode) => ISSUE_DOCUMENT_PREFIX + JSON.stringify(doc);
 
 describe("rich issue documents", () => {
+  it("renders a saved aligned link card as ordinary safe article markup", () => {
+    const value = serialize({ type: "doc", content: [
+      { type: "linkCard", attrs: { href: "https://example.com/story", siteName: "Example", description: "Card details", align: "right" } },
+      { type: "linkCard", attrs: { href: "javascript:alert(1)", siteName: "Invalid" } },
+    ] });
+    const html = renderToStaticMarkup(createElement(IssueBody, { value }));
+    expect(html).toContain('data-issue-link-align="right" href="https://example.com/story"');
+    expect(html).toContain("Card details");
+    expect(html).not.toContain("javascript:");
+    expect(stripIssueBodyFormatting(value)).toBe("Example");
+  });
   it("imports legacy headings, bold, blank lines and tables without losing text", () => {
     const doc = issueEditorDocument("## 소제목\n\n**본문**\n\n| 주주 | 지분 |\n|---|---:|\n| A | 63.23% |");
     expect(doc.content?.map(node => node.type)).toEqual(["heading", "paragraph", "paragraph", "table"]);
