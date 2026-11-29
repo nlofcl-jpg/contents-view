@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { NEWS_IMAGE_LIMIT, newsImageKeyFromUrl } from "@shared/newsMedia";
+import { NEWS_IMAGE_LIMIT, newsBodyVideoKeyFromUrl, newsImageKeyFromUrl } from "@shared/newsMedia";
 import { compressNewsImage, removeR2NewsMedia, uploadR2NewsMedia } from "@/lib/newsMediaUpload";
 
 export const ISSUE_IMAGE_BUCKET = "issue-images";
@@ -51,9 +51,9 @@ export async function uploadIssueImage(file: File) {
   return uploadR2NewsMedia(optimized, "images", imageExtensions[optimized.type]);
 }
 
-export async function removeStoredIssueImages(urls: Array<string | null>) {
+export async function removeStoredIssueMedia(urls: Array<string | null>) {
   const r2Keys = urls.flatMap(url => {
-    const key = url && newsImageKeyFromUrl(url);
+    const key = url && (newsImageKeyFromUrl(url) ?? newsBodyVideoKeyFromUrl(url));
     return key ? [key] : [];
   });
   if (r2Keys.length) await removeR2NewsMedia(r2Keys);

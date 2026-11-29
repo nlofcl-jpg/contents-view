@@ -1,7 +1,8 @@
 import React from "react";
 import { find } from "linkifyjs";
-import { readIssueDocument, safeIssueUrl, issueFontColor, issueFontSize, type IssueNode } from "@shared/issueDocument";
+import { readIssueDocument, safeIssueUrl, issueAlignment, issueFontColor, issueFontSize, issueImageWidth, type IssueNode } from "@shared/issueDocument";
 import { parseIssueBodyBlocks, parseIssueBodyLine } from "@shared/issueBody";
+import { newsBodyVideoKeyFromUrl, newsMediaHref } from "@shared/newsMedia";
 
 function renderInlineText(text: string) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
@@ -64,6 +65,7 @@ export default function IssueBody({ value }: { value: string }) {
 
 function RichNode({ node }: { node: IssueNode }) {
   const children = node.content?.map((child, index) => <RichNode key={index} node={child} />);
+  const textAlign = issueAlignment(node.attrs?.textAlign);
   if (node.type === "text") {
     const hasLinkOrCode = node.marks?.some(mark => mark.type === "link" || mark.type === "code");
     let text: React.ReactNode = hasLinkOrCode ? node.text || "" : renderLinkedText(node.text || "");
@@ -82,14 +84,20 @@ function RichNode({ node }: { node: IssueNode }) {
     return <>{text}</>;
   }
   switch (node.type) {
-    case "paragraph": return <p>{children || <br />}</p>;
+    case "paragraph": return <p style={textAlign ? { textAlign } : undefined}>{children || <br />}</p>;
     case "heading": {
       const Tag = `h${[2, 3].includes(node.attrs?.level) ? node.attrs?.level : 3}` as "h2" | "h3";
-      return <Tag>{children}</Tag>;
+      return <Tag style={textAlign ? { textAlign } : undefined}>{children}</Tag>;
     }
     case "image": {
       const src = safeIssueUrl(node.attrs?.src);
-      return src ? <img src={src} alt={typeof node.attrs?.alt === "string" ? node.attrs.alt : "본문 이미지"} loading="lazy" /> : null;
+      return src ? <img src={src} alt={typeof node.attrs?.alt === "string" ? node.attrs.alt : "본문 이미지"}
+        width={issueImageWidth(node.attrs?.width)} data-issue-image-align={issueAlignment(node.attrs?.align)} loading="lazy" /> : null;
+    }
+    case "video": {
+      const src = safeIssueUrl(node.attrs?.src);
+      const key = src && newsBodyVideoKeyFromUrl(src);
+      return key ? <video src={newsMediaHref(key)} controls playsInline preload="none" aria-label="본문 동영상" /> : null;
     }
     case "bulletList": return <ul>{children}</ul>;
     case "orderedList": return <ol start={Number.isInteger(node.attrs?.start) ? node.attrs?.start : 1}>{children}</ol>;
@@ -103,9 +111,8 @@ function RichNode({ node }: { node: IssueNode }) {
     case "tableCell":
     case "tableHeader": {
       const Tag = node.type === "tableHeader" ? "th" : "td";
-      const align = node.attrs?.textAlign;
       const span = (value: unknown) => typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 100 ? value : undefined;
-      return <Tag colSpan={span(node.attrs?.colspan)} rowSpan={span(node.attrs?.rowspan)} style={{ textAlign: ["left", "center", "right"].includes(align) ? align : undefined }}>{children}</Tag>;
+      return <Tag colSpan={span(node.attrs?.colspan)} rowSpan={span(node.attrs?.rowspan)} style={textAlign ? { textAlign } : undefined}>{children}</Tag>;
     }
     default: return <>{children}</>;
   }

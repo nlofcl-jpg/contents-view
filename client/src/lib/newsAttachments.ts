@@ -40,6 +40,15 @@ export function isNewsAudioAttachment(path: string): boolean {
   return getAttachmentType(path) === "audio/mpeg";
 }
 
+export async function uploadIssueBodyVideo(file: File) {
+  if (!isNewsVideoAttachment(file.name)) throw new Error("MP4, WebM 또는 MOV 동영상을 선택해 주세요.");
+  const validation = validateNewsAttachment(file);
+  if (validation) throw new Error(validation);
+  const optimized = await (await import("./mediaTranscode")).transcodeNewsMedia(file, false, { alwaysEncode: true });
+  if (optimized.size > NEWS_ATTACHMENT_LIMIT) throw new Error("압축한 동영상이 25MB를 초과합니다. 더 짧은 영상을 첨부해 주세요.");
+  return uploadR2NewsMedia(optimized, "body-videos", "mp4");
+}
+
 export async function uploadNewsAttachment(file: File) {
   const validation = validateNewsAttachment(file);
   if (validation) throw new Error(validation);

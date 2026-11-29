@@ -1,22 +1,66 @@
 import { useEffect, useRef, useState } from "react";
-import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { EditorContent, Extension, Node, ReactNodeViewRenderer, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import { Color, TextStyle, FontSize } from "@tiptap/extension-text-style";
 import { TableKit, TableCell, TableHeader } from "@tiptap/extension-table";
-import { Bold, ChevronDown, ImagePlus, List, ListOrdered, Redo2, SlidersHorizontal, Undo2 } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, Bold, ChevronDown, ImagePlus, Link2, List, ListOrdered, Plus, Redo2, SlidersHorizontal, Undo2, Unlink } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ISSUE_DOCUMENT_PREFIX, issueFontColor, issueFontSize, safeIssueUrl } from "@shared/issueDocument";
+import { ISSUE_DOCUMENT_PREFIX, issueAlignment, issueFontColor, issueFontSize, issueImageWidth, safeIssueUrl } from "@shared/issueDocument";
 import { issueEditorDocument } from "@shared/issueBody";
 import { uploadIssueImage } from "@/lib/issueImages";
+import { isNewsVideoAttachment, uploadIssueBodyVideo } from "@/lib/newsAttachments";
+import { IssueEditorImage } from "@/components/IssueEditorImage";
+import { newsBodyVideoKeyFromUrl, newsMediaHref } from "@shared/newsMedia";
+
+const DEFAULT_FONT_SIZE = 15;
+const FONT_SIZE_OPTIONS = Array.from({ length: 31 }, (_, index) => 11 + index * 2);
 
 const SafeImage = Image.extend({
   addAttributes() {
-    return { ...this.parent?.(), src: {
-      default: null,
-      parseHTML: element => safeIssueUrl(element.getAttribute("src")) || null,
-      renderHTML: attributes => ({ src: safeIssueUrl(attributes.src) || "" }),
-    } };
+    return {
+      ...this.parent?.(),
+      src: {
+        default: null,
+        parseHTML: element => safeIssueUrl(element.getAttribute("src")) || null,
+        renderHTML: attrs => ({ src: safeIssueUrl(attrs.src) || "" }),
+      },
+      width: {
+        default: null,
+        parseHTML: element => issueImageWidth(element.getAttribute("width")) ?? null,
+        renderHTML: attrs => ({ width: issueImageWidth(attrs.width) }),
+      },
+      align: {
+        default: null,
+        parseHTML: element => issueAlignment(element.dataset.issueImageAlign) ?? null,
+        renderHTML: attrs => ({ "data-issue-image-align": issueAlignment(attrs.align) }),
+      },
+    };
+  },
+  addNodeView() { return ReactNodeViewRenderer(IssueEditorImage); },
+});
+const BodyVideo = Node.create({
+  name: "video",
+  group: "block",
+  atom: true,
+  addAttributes() {
+    return {
+      src: { default: null, rendered: false },
+    };
+  },
+  parseHTML() {
+    return [{
+      tag: "video[src]",
+      getAttrs: element => {
+        const src = (element as HTMLVideoElement).src;
+        return newsBodyVideoKeyFromUrl(src) ? { src } : false;
+      },
+    }];
+  },
+  renderHTML({ node }) {
+    const key = typeof node.attrs.src === "string" && newsBodyVideoKeyFromUrl(node.attrs.src);
+    if (!key) return ["div", { hidden: "" }];
+    return ["video", { src: newsMediaHref(key), controls: "", playsinline: "", preload: "metadata", "aria-label": "본문 동영상" }];
   },
 });
 const SafeFontSize = FontSize.extend({
@@ -55,16 +99,30 @@ const colorSwatches = [
 const defaultFontColor = "#d8e0ec";
 const alignmentAttribute = {
   textAlign: {
-    default: "left",
-    parseHTML: (element: HTMLElement) => element.style.textAlign || "left",
-    renderHTML: (attrs: Record<string, unknown>) => ({ style: `text-align:${["left", "center", "right"].includes(String(attrs.textAlign)) ? attrs.textAlign : "left"}` }),
+    default: null,
+    parseHTML: (element: HTMLElement) => issueAlignment(element.style.textAlign) ?? null,
+    renderHTML: (attrs: Record<string, unknown>) => {
+      const align = issueAlignment(attrs.textAlign);
+      return align ? { style: `text-align: ${align}` } : {};
+    },
   },
 };
+const BodyAlignment = Extension.create({
+  name: "issueBodyAlignment",
+  addGlobalAttributes() {
+    return [{ types: ["paragraph", "heading"], attributes: alignmentAttribute }];
+  },
+});
+const alignmentOptions = [
+  { value: "left", label: "왼쪽 정렬", Icon: AlignLeft },
+  { value: "center", label: "가운데 정렬", Icon: AlignCenter },
+  { value: "right", label: "오른쪽 정렬", Icon: AlignRight },
+] as const;
 const extensions = [
   StarterKit.configure({
     heading: { levels: [2, 3] },
     link: { autolink: true, linkOnPaste: true, defaultProtocol: "https", openOnClick: false },
-  }), SafeImage, TextStyle, SafeFontSize, SafeColor,
+  }), SafeImage, BodyVideo, TextStyle, SafeFontSize, SafeColor, BodyAlignment,
   TableKit.configure({ tableCell: false, tableHeader: false }),
   TableCell.extend({ addAttributes() { return { ...this.parent?.(), ...alignmentAttribute }; } }),
   TableHeader.extend({ addAttributes() { return { ...this.parent?.(), ...alignmentAttribute }; } }),
@@ -78,11 +136,15 @@ export default function IssueBodyEditor({ value, disabled, onChange, onUpload, o
   onBusyChange: (busy: boolean) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
+  const returnToEditor = useRef(false);
+  const [uploading, setUploading] = useState<"image" | "video" | null>(null);
   const [error, setError] = useState("");
-  const [fontSize, setFontSize] = useState("17");
+  const [fontSize, setFontSize] = useState(String(DEFAULT_FONT_SIZE));
   const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
   const [colorMenuOpen, setColorMenuOpen] = useState(false);
+  const [linkMenuOpen, setLinkMenuOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkError, setLinkError] = useState(false);
   const editor = useEditor({
     extensions,
     content: issueEditorDocument(value),
@@ -91,19 +153,24 @@ export default function IssueBodyEditor({ value, disabled, onChange, onUpload, o
     onUpdate: ({ editor }) => onChange(ISSUE_DOCUMENT_PREFIX + JSON.stringify(editor.getJSON())),
   });
   const state = useEditorState({ editor, selector: ({ editor }) => ({
-    size: editor?.getAttributes("textStyle").fontSize || (editor?.isActive("heading", { level: 2 }) ? "24px" : editor?.isActive("heading", { level: 3 }) ? "20px" : "17px"),
+    size: editor?.getAttributes("textStyle").fontSize || (editor?.isActive("heading", { level: 2 }) ? "24px" : editor?.isActive("heading", { level: 3 }) ? "20px" : `${DEFAULT_FONT_SIZE}px`),
     bold: editor?.isActive("bold"), color: issueFontColor(editor?.getAttributes("textStyle").color),
+    link: safeIssueUrl(editor?.getAttributes("link").href),
+    alignment: editor?.isActive("image")
+      ? issueAlignment(editor.getAttributes("image").align) ?? "center"
+      : issueAlignment(editor?.getAttributes("heading").textAlign ?? editor?.getAttributes("paragraph").textAlign) ?? "left",
     bullet: editor?.isActive("bulletList"), ordered: editor?.isActive("orderedList"),
     undo: editor?.can().undo(), redo: editor?.can().redo(),
   }) });
   const activeColor = state?.color ?? defaultFontColor;
-  useEffect(() => { setFontSize(String(Number.parseFloat(state?.size || "17"))); }, [state?.size]);
+  const currentFontSize = state?.size ? Number.parseFloat(state.size) : DEFAULT_FONT_SIZE;
+  useEffect(() => { setFontSize(String(currentFontSize)); }, [currentFontSize]);
   useEffect(() => { editor?.setEditable(!disabled && !uploading); }, [editor, disabled, uploading]);
   const applySize = (value = fontSize) => {
     const size = Number(value);
     if (!Number.isFinite(size) || size < 10 || size > 72) {
-      setFontSize(String(Number.parseFloat(state?.size || "17")));
-      setError("글자 크기는 10~72px로 입력해 주세요.");
+      setFontSize(String(currentFontSize));
+      setError("글자 크기는 10부터 72 사이로 입력해 주세요.");
       return;
     }
     setError("");
@@ -116,45 +183,121 @@ export default function IssueBodyEditor({ value, disabled, onChange, onUpload, o
     const color = issueFontColor(value);
     if (color) editor.commands.setColor(color);
   };
-  const attachImage = async (file?: File) => {
+  const openLinkMenu = (open: boolean) => {
+    if (open) {
+      returnToEditor.current = false;
+      setLinkUrl(state?.link ?? "");
+      setLinkError(false);
+    }
+    setLinkMenuOpen(open);
+  };
+  const applyLink = () => {
+    if (!editor?.isEditable) return;
+    const input = linkUrl.trim();
+    const href = safeIssueUrl(input);
+    if (!href) {
+      setLinkError(true);
+      return;
+    }
+    const chain = editor.chain().focus();
+    returnToEditor.current = true;
+    if (editor.state.selection.empty && !editor.isActive("link")) {
+      chain.insertContent({ type: "text", text: input, marks: [{ type: "link", attrs: { href } }] }).run();
+    } else {
+      chain.extendMarkRange("link").setLink({ href }).run();
+    }
+    setLinkMenuOpen(false);
+  };
+  const applyAlignment = (align: (typeof alignmentOptions)[number]["value"]) => {
+    if (!editor) return;
+    if (editor.isActive("image")) {
+      editor.chain().focus().updateAttributes("image", { align }).run();
+      return;
+    }
+    editor.chain().focus().command(({ tr }) => {
+      const { from, to } = tr.selection;
+      tr.doc.nodesBetween(from, to, (node, pos) => {
+        if (node.type.name !== "paragraph" && node.type.name !== "heading") return;
+        if (node.attrs.textAlign !== align) tr.setNodeMarkup(pos, undefined, { ...node.attrs, textAlign: align });
+        return false;
+      });
+      return true;
+    }).run();
+  };
+  const attachMedia = async (file?: File) => {
     if (!file || !editor || disabled || uploading) return;
-    setUploading(true);
+    const video = isNewsVideoAttachment(file.name);
+    setUploading(video ? "video" : "image");
     onBusyChange(true);
     setError("");
     try {
-      const { url } = await uploadIssueImage(file);
+      const { url } = await (video ? uploadIssueBodyVideo(file) : uploadIssueImage(file));
       onUpload(url);
-      editor.chain().focus().setImage({ src: url, alt: file.name }).run();
+      if (video) editor.chain().focus().insertContent({ type: "video", attrs: { src: url } }).run();
+      else editor.chain().focus().setImage({ src: url, alt: file.name }).run();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "이미지를 첨부하지 못했습니다.");
+      setError(error instanceof Error ? error.message : "파일을 첨부하지 못했습니다.");
     } finally {
-      setUploading(false);
+      setUploading(null);
       onBusyChange(false);
       if (inputRef.current) inputRef.current.value = "";
     }
   };
   return <div className="issueEditor">
     <div className="issueBodyToolbar" role="toolbar" aria-label="본문 서식">
-      <fieldset disabled={disabled || uploading || !editor} className="issueEditorControls">
+      <fieldset disabled={disabled || Boolean(uploading) || !editor} className="issueEditorControls">
+        <button type="button" className="issueEditorAttach" title="본문 이미지·동영상 첨부" aria-label="본문 이미지·동영상 첨부"
+          onClick={() => inputRef.current?.click()}>
+          <ImagePlus size={16} aria-hidden="true" className="issueEditorAttachImage" />
+          <Plus size={16} aria-hidden="true" className="issueEditorAttachPlus" />
+        </button>
+        <div className="issueEditorToolRail">
+        <Popover open={linkMenuOpen && !disabled && !uploading} onOpenChange={openLinkMenu}>
+          <PopoverTrigger asChild>
+            <button type="button" title="링크 삽입 및 수정" aria-label="링크 삽입 및 수정" aria-pressed={Boolean(state?.link)}
+              onMouseDown={event => event.preventDefault()}><Link2 size={16} aria-hidden="true" /></button>
+          </PopoverTrigger>
+          <PopoverContent side="bottom" align="start" className="issueLinkMenu" aria-label="본문 링크" onCloseAutoFocus={event => {
+            if (returnToEditor.current) event.preventDefault();
+          }}>
+            <form noValidate onSubmit={event => {
+              event.preventDefault();
+              event.stopPropagation();
+              applyLink();
+            }}>
+              <input type="url" autoComplete="url" aria-label="링크 주소" aria-invalid={linkError}
+                placeholder="https://example.com" value={linkUrl}
+                onChange={event => { setLinkUrl(event.target.value); setLinkError(false); }} />
+              {state?.link && (
+                <button type="button" title="링크 해제" aria-label="링크 해제" onClick={() => {
+                  returnToEditor.current = true;
+                  editor?.chain().focus().extendMarkRange("link").unsetLink().run();
+                  setLinkMenuOpen(false);
+                }}><Unlink size={15} aria-hidden="true" /></button>
+              )}
+              <button type="submit">적용</button>
+            </form>
+            {linkError && <p role="alert">http 또는 https 주소를 입력해 주세요.</p>}
+          </PopoverContent>
+        </Popover>
         <button type="button" title="굵게" aria-label="굵게" aria-pressed={state?.bold || false} onClick={() => editor?.chain().focus().toggleBold().run()}><Bold size={16} /></button>
         <Popover open={sizeMenuOpen && !disabled && !uploading} onOpenChange={setSizeMenuOpen}>
           <PopoverAnchor asChild><div className="issueFontSize" data-font-size-control>
-            <input type="number" aria-label="본문 글자 크기 (px)" min="10" max="72" step="1" value={fontSize}
+            <input type="number" aria-label="본문 글자 크기" min="10" max="72" step="1" value={fontSize}
               onClick={() => setSizeMenuOpen(true)}
               onChange={event => setFontSize(event.target.value)}
               onBlur={event => {
                 if (!(event.relatedTarget instanceof Element && event.relatedTarget.closest("[data-font-size-control]"))) {
-                  if (Number(fontSize) !== Number.parseFloat(state?.size || "17")) applySize();
+                  if (Number(fontSize) !== currentFontSize) applySize();
                   else setSizeMenuOpen(false);
                 }
               }}
               onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); applySize(); } if (event.key === "Escape") setSizeMenuOpen(false); }} />
-            <span>px</span>
             <PopoverTrigger asChild><button type="button" className="issueFontSizeTrigger" aria-label="글자 크기 목록" title="글자 크기 선택"><ChevronDown size={13} /></button></PopoverTrigger>
           </div></PopoverAnchor>
           <PopoverContent side="bottom" align="start" className="issueFontSizeMenu" data-font-size-control onOpenAutoFocus={event => event.preventDefault()} onCloseAutoFocus={event => event.preventDefault()}>
             <div role="listbox" aria-label="글자 크기 선택">
-              {[10, 12, 14, 16, 17, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56, 64, 72].map(size => (
+              {FONT_SIZE_OPTIONS.map(size => (
                 <button type="button" role="option" key={size} aria-selected={Number(fontSize) === size}
                   onMouseDown={event => event.preventDefault()} onClick={() => applySize(String(size))}>{size}</button>
               ))}
@@ -186,16 +329,22 @@ export default function IssueBodyEditor({ value, disabled, onChange, onUpload, o
             </div>
           </PopoverContent>
         </Popover>
+        {alignmentOptions.map(({ value, label, Icon }) => (
+          <button type="button" key={value} title={label} aria-label={label} aria-pressed={state?.alignment === value}
+            onMouseDown={event => event.preventDefault()} onClick={() => applyAlignment(value)}><Icon size={16} aria-hidden="true" /></button>
+        ))}
         <button type="button" title="글머리 기호" aria-label="글머리 기호" aria-pressed={state?.bullet || false} onClick={() => editor?.chain().focus().toggleBulletList().run()}><List size={16} /></button>
         <button type="button" title="번호 목록" aria-label="번호 목록" aria-pressed={state?.ordered || false} onClick={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered size={16} /></button>
-        <button type="button" title="본문 이미지 첨부" aria-label="본문 이미지 첨부" onClick={() => inputRef.current?.click()}><ImagePlus size={16} /></button>
-        <button type="button" title="실행 취소" aria-label="실행 취소" disabled={!state?.undo} onClick={() => editor?.chain().focus().undo().run()}><Undo2 size={16} /></button>
-        <button type="button" title="다시 실행" aria-label="다시 실행" disabled={!state?.redo} onClick={() => editor?.chain().focus().redo().run()}><Redo2 size={16} /></button>
+        <div className="issueEditorHistory" role="group" aria-label="편집 기록">
+          <button type="button" title="실행 취소" aria-label="실행 취소" disabled={!state?.undo} onClick={() => editor?.chain().focus().undo().run()}><Undo2 size={16} /></button>
+          <button type="button" title="다시 실행" aria-label="다시 실행" disabled={!state?.redo} onClick={() => editor?.chain().focus().redo().run()}><Redo2 size={16} /></button>
+        </div>
+        </div>
       </fieldset>
     </div>
-    <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={event => void attachImage(event.target.files?.[0])} />
+    <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,.mp4,.webm,.mov" hidden onChange={event => void attachMedia(event.target.files?.[0])} />
     <EditorContent editor={editor} />
-    {uploading && <p className="issueEditorStatus" role="status">이미지 첨부 중…</p>}
+    {uploading && <p className="issueEditorStatus" role="status">{uploading === "video" ? "동영상 압축 및 첨부 중…" : "이미지 첨부 중…"}</p>}
     {error && <p className="issueEditorError" role="alert">{error}</p>}
   </div>;
 }

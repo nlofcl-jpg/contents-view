@@ -1,7 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { issueFocusCategories, isIssueFocusCategoryId, normalizeIssueFocusCategory, type IssueFocusCategoryId } from "@/lib/issueFocusCategories";
 import { issueClippingLabel, issueFocusLabel } from "@/lib/newsNavigation";
@@ -10,11 +10,11 @@ import NaverSearchAdKeyPanel from "@/components/NaverSearchAdKeyPanel";
 import CoupangPartnersKeyPanel from "@/components/CoupangPartnersKeyPanel";
 import HeroKeywordsPanel from "@/components/HeroKeywordsPanel";
 import SiteBannerPanel from "@/components/SiteBannerPanel";
-import { getStoredIssueImagePath, removeStoredIssueImages, uploadIssueImage, validateIssueImage, validateIssueImageUrl } from "@/lib/issueImages";
+import { getStoredIssueImagePath, removeStoredIssueMedia, uploadIssueImage, validateIssueImage, validateIssueImageUrl } from "@/lib/issueImages";
 import { loadWithNewsAttachments, newsAttachmentAccept, removeUnusedNewsAttachments, uploadNewsAttachment, validateNewsAttachment } from "@/lib/newsAttachments";
 import { stripIssueBodyFormatting } from "@shared/issueBody";
-import { issueBodyImages } from "@shared/issueDocument";
-import { newsImageKeyFromUrl } from "@shared/newsMedia";
+import { issueBodyMedia } from "@shared/issueDocument";
+import { newsBodyVideoKeyFromUrl, newsImageKeyFromUrl } from "@shared/newsMedia";
 
 const IssueBodyEditor = lazy(() => import("@/components/IssueBodyEditor"));
 
@@ -33,19 +33,24 @@ const adminTabs: Array<{ id: AdminTab; label: string }> = [
 
 export default function Admin() {
   const { user, loading, isAuthenticated } = useAuth();
-  const [location, setLocation] = useLocation();
-  const [activeTab, setActiveTab] = useState<AdminTab>(() => {
-    if (typeof window === "undefined") return "notices";
-    const requestedTab = new URLSearchParams(window.location.search).get("tab");
-    return adminTabs.some(tab => tab.id === requestedTab) ? requestedTab as AdminTab : "notices";
-  });
+  const [, setLocation] = useLocation();
+  const params = new URLSearchParams(useSearch());
+  const activeTab = adminTabs.find(tab => tab.id === params.get("tab"))?.id ?? "notices";
+  const hasEditor = activeTab === "issues" || activeTab === "newsClips";
+  const editorTarget = hasEditor ? params.get("editor") || null : null;
   const isAdmin = isAuthenticated && user?.role === "admin";
   const tabListRef = useRef<HTMLDivElement>(null);
 
+  const changeEditor = (target: string | null) => {
+    const next = new URLSearchParams();
+    if (activeTab !== "notices") next.set("tab", activeTab);
+    if (target) next.set("editor", target);
+    setLocation(next.size ? `/admin?${next}` : "/admin", { replace: target === null });
+  };
+
   useEffect(() => {
-    const requestedTab = new URLSearchParams(window.location.search).get("tab");
-    setActiveTab(adminTabs.some(tab => tab.id === requestedTab) ? requestedTab as AdminTab : "notices");
-  }, [location]);
+    if (editorTarget) document.querySelector(".mainContent")?.scrollTo({ top: 0 });
+  }, [editorTarget]);
 
   useEffect(() => {
     const list = tabListRef.current;
@@ -60,10 +65,9 @@ export default function Admin() {
     } else if (selectedBounds.right > listBounds.right) {
       list.scrollBy({ left: selectedBounds.right - listBounds.right, behavior: "smooth" });
     }
-  }, [activeTab, isAdmin]);
+  }, [activeTab, editorTarget, isAdmin]);
 
   const handleAdminTabChange = (tab: AdminTab) => {
-    setActiveTab(tab);
     setLocation(tab === "notices" ? "/admin" : `/admin?tab=${tab}`);
   };
 
@@ -92,7 +96,8 @@ export default function Admin() {
   }
 
   return (
-    <div className="pageContainer">
+    <div className={`pageContainer${editorTarget ? " adminEditorPage" : ""}`}>
+      {!editorTarget && <>
       <div className="pageHeader">
         <h1 className="pageTitle">관리자 센터</h1>
       </div>
@@ -114,11 +119,12 @@ export default function Admin() {
           </button>
         ))}
       </div>
+      </>}
 
       {activeTab === "notices" && <NoticePanel />}
       {activeTab === "banner" && <SiteBannerPanel />}
-      {activeTab === "issues" && <IssuesPanel key="issues" />}
-      {activeTab === "newsClips" && <IssuesPanel key="news-clips" table="news_clips" />}
+      {activeTab === "issues" && <IssuesPanel key="issues" editorTarget={editorTarget} onEditorChange={changeEditor} />}
+      {activeTab === "newsClips" && <IssuesPanel key="news-clips" table="news_clips" editorTarget={editorTarget} onEditorChange={changeEditor} />}
       {activeTab === "users" && <UsersPanel adminEmail={user?.email ?? ""} />}
       {activeTab === "apiKeys" && <ApiKeysPanel />}
       {activeTab === "heroKeywords" && <HeroKeywordsPanel />}
@@ -174,9 +180,9 @@ type IssueRecord = {
 type VisibilityFilter = "all" | "published" | "private";
 type SortDirection = "newest" | "oldest";
 
-function AdminSelect({ className = "", children, ...props }: ComponentProps<"select">) {
+function AdminSelect({ className = "", wrapperClassName = "", children, ...props }: ComponentProps<"select"> & { wrapperClassName?: string }) {
   return (
-    <span className="relative inline-flex shrink-0 items-center">
+    <span className={`relative inline-flex shrink-0 items-center ${wrapperClassName}`}>
       <select {...props} className={`${className} appearance-none pr-8`}>
         {children}
       </select>
@@ -265,19 +271,24 @@ function ManagementToolbar({
 
 const ISSUE_FOCUS_ADMIN_PAGE_SIZE = 10;
 
-function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) {
+type AdminEditorProps = {
+  editorTarget: string | null;
+  onEditorChange: (target: string | null) => void;
+};
+
+function IssuesPanel({ table = "issues", editorTarget, onEditorChange }: AdminEditorProps & { table?: "issues" | "news_clips" }) {
   const { user } = useAuth();
   const isClip = table === "news_clips";
   const label = isClip ? issueClippingLabel : issueFocusLabel;
   const [issues, setIssues] = useState<IssueRecord[]>([]);
   const [issuesPage, setIssuesPage] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [isFormOpen, setIsFormOpen] = useState(false);
+  const isFormOpen = editorTarget !== null;
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [category, setCategory] = useState<IssueFocusCategoryId | "">("");
   const bodyUploadsRef = useRef<string[]>([]);
-  const draftStateRef = useRef({ mounted: true, saving: false });
+  const draftStateRef = useRef({ mounted: true, saving: false, editorTarget });
   const [bodyUploading, setBodyUploading] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [thumbnailUrl, setThumbnailUrl] = useState("");
@@ -301,7 +312,7 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
     return () => {
       draftStateRef.current.mounted = false;
       if (!draftStateRef.current.saving) {
-        void removeStoredIssueImages(bodyUploadsRef.current).catch(error => console.error("[Issue image] Failed to remove draft images", error));
+        void removeStoredIssueMedia(bodyUploadsRef.current).catch(error => console.error("[Issue image] Failed to remove draft media", error));
         bodyUploadsRef.current = [];
       }
     };
@@ -346,10 +357,10 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
     setHasLoaded(true);
   };
 
-  const removeArticleImages = async (urls: Array<string | null>) => {
+  const removeArticleMedia = async (urls: Array<string | null>) => {
     if (!supabase) return;
-    const r2 = urls.filter((url): url is string => Boolean(url && newsImageKeyFromUrl(url)));
-    if (r2.length) await removeStoredIssueImages(r2);
+    const r2 = urls.filter((url): url is string => Boolean(url && (newsImageKeyFromUrl(url) || newsBodyVideoKeyFromUrl(url))));
+    if (r2.length) await removeStoredIssueMedia(r2);
     const candidates = urls.flatMap(url => {
       const path = url && getStoredIssueImagePath(url);
       return url && path ? [{ url, path }] : [];
@@ -368,7 +379,7 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
           throw error;
         }
         for (const article of data) {
-          for (const url of [article.thumbnail_url, ...issueBodyImages(article.summary)]) {
+          for (const url of [article.thumbnail_url, ...issueBodyMedia(article.summary)]) {
             const path = url && getStoredIssueImagePath(url);
             if (path) referenced.add(path);
           }
@@ -376,7 +387,7 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
         if (data.length < pageSize) break;
       }
     }
-    await removeStoredIssueImages(candidates.filter(({ path }) => !referenced.has(path)).map(({ url }) => url));
+    await removeStoredIssueMedia(candidates.filter(({ path }) => !referenced.has(path)).map(({ url }) => url));
   };
 
   useEffect(() => {
@@ -386,11 +397,10 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
   const cleanUpAttachments = (paths: Array<string | null | undefined>) =>
     removeUnusedNewsAttachments(paths).catch(error => console.error("[News attachment] Cleanup failed", error));
 
-  const resetForm = () => {
-    if (bodyUploading || isSaving) return;
+  const clearDraft = () => {
     const unused = bodyUploadsRef.current;
     bodyUploadsRef.current = [];
-    void removeStoredIssueImages(unused).catch(error => console.error("[Issue image] Failed to remove draft images", error));
+    void removeStoredIssueMedia(unused).catch(error => console.error("[Issue image] Failed to remove draft media", error));
     setEditingId(null);
     setTitle("");
     setSummary("");
@@ -402,10 +412,13 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
     setSavedAttachment(null);
     if (imageInputRef.current) imageInputRef.current.value = "";
     setIsPublished(!isClip);
-    setIsFormOpen(false);
   };
 
-  const handleEdit = (issue: IssueRecord) => {
+  const resetForm = () => {
+    if (!bodyUploading && !isSaving) onEditorChange(null);
+  };
+
+  const populateDraft = (issue: IssueRecord) => {
     setEditingId(issue.id);
     setTitle(issue.title);
     setSummary(issue.summary);
@@ -417,16 +430,24 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
     setSavedAttachment(issue.attachment_path && issue.attachment_name ? { path: issue.attachment_path, name: issue.attachment_name } : null);
     if (imageInputRef.current) imageInputRef.current.value = "";
     setIsPublished(issue.is_published);
-    setIsFormOpen(true);
     setError(null);
     setMessage(null);
   };
 
+  useEffect(() => {
+    draftStateRef.current.editorTarget = editorTarget;
+    if (!draftStateRef.current.saving) clearDraft();
+  }, [editorTarget]);
+
+  const issueToEdit = editorTarget && editorTarget !== "new" ? issues.find(issue => issue.id === editorTarget) : undefined;
+  useEffect(() => {
+    if (issueToEdit) populateDraft(issueToEdit);
+  }, [editorTarget, issueToEdit]);
+
   const handleCreate = () => {
-    resetForm();
     setMessage(null);
     setError(null);
-    setIsFormOpen(true);
+    onEditorChange("new");
   };
 
   const handleSave = async () => {
@@ -441,7 +462,7 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
       document.getElementById("issue-category")?.focus();
       return;
     }
-    if (!title.trim() || (!stripIssueBodyFormatting(summary) && issueBodyImages(summary).length === 0)) {
+    if (!title.trim() || (!stripIssueBodyFormatting(summary) && issueBodyMedia(summary).length === 0)) {
       setError("제목과 본문을 입력하세요.");
       setMessage(null);
       return;
@@ -471,11 +492,11 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
       }
       if (attachmentFile) uploadedAttachment = await uploadNewsAttachment(attachmentFile);
     } catch (uploadError) {
-      if (uploadedImageUrl) await removeStoredIssueImages([uploadedImageUrl]).catch(error => console.error("[Issue image] Cleanup failed", error));
+      if (uploadedImageUrl) await removeStoredIssueMedia([uploadedImageUrl]).catch(error => console.error("[Issue image] Cleanup failed", error));
       setIsSaving(false);
       draftStateRef.current.saving = false;
       if (!draftStateRef.current.mounted) {
-        void removeStoredIssueImages(bodyUploadsRef.current).catch(error => console.error("[Issue image] Failed to remove draft images", error));
+        void removeStoredIssueMedia(bodyUploadsRef.current).catch(error => console.error("[Issue image] Failed to remove draft media", error));
         bodyUploadsRef.current = [];
       }
       setError(uploadError instanceof Error ? uploadError.message : "파일을 업로드하지 못했습니다.");
@@ -507,11 +528,11 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
     if (saveErrorMessage) {
       draftStateRef.current.saving = false;
       if (!draftStateRef.current.mounted) {
-        void removeStoredIssueImages(bodyUploadsRef.current).catch(error => console.error("[Issue image] Failed to remove draft images", error));
+        void removeStoredIssueMedia(bodyUploadsRef.current).catch(error => console.error("[Issue image] Failed to remove draft media", error));
         bodyUploadsRef.current = [];
       }
       if (uploadedImageUrl) {
-        try { await removeStoredIssueImages([uploadedImageUrl]); } catch (cleanupError) { console.error("[Issue image] Failed to remove unused upload", cleanupError); }
+        try { await removeStoredIssueMedia([uploadedImageUrl]); } catch (cleanupError) { console.error("[Issue image] Failed to remove unused upload", cleanupError); }
       }
       if (uploadedAttachment) await cleanUpAttachments([uploadedAttachment.path]);
       setIsSaving(false);
@@ -520,13 +541,13 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
     }
 
     const retained = new Set([
-      values.thumbnail_url, ...issueBodyImages(values.summary),
-      ...issues.filter(issue => issue.id !== editingId).flatMap(issue => [issue.thumbnail_url, ...issueBodyImages(issue.summary)]),
+      values.thumbnail_url, ...issueBodyMedia(values.summary),
+      ...issues.filter(issue => issue.id !== editingId).flatMap(issue => [issue.thumbnail_url, ...issueBodyMedia(issue.summary)]),
     ]);
-    const unused = [...bodyUploadsRef.current, ...(previousIssue ? [previousIssue.thumbnail_url, ...issueBodyImages(previousIssue.summary)] : [])]
+    const unused = [...bodyUploadsRef.current, ...(previousIssue ? [previousIssue.thumbnail_url, ...issueBodyMedia(previousIssue.summary)] : [])]
       .filter((url): url is string => Boolean(url) && !retained.has(url));
     bodyUploadsRef.current = [];
-    try { await removeArticleImages(Array.from(new Set(unused))); } catch (cleanupError) { console.error("[Issue image] Failed to remove unused images", cleanupError); }
+    try { await removeArticleMedia(Array.from(new Set(unused))); } catch (cleanupError) { console.error("[Issue image] Failed to remove unused media", cleanupError); }
     if (attachmentsAvailable && previousIssue?.attachment_path !== values.attachment_path) await cleanUpAttachments([previousIssue?.attachment_path]);
 
     setIsSaving(false);
@@ -542,7 +563,7 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
     setSavedAttachment(null);
     setIsPublished(!isClip);
     setThumbnailCredit("");
-    setIsFormOpen(false);
+    onEditorChange(null);
     setMessage(editingId ? `${label} 수정 완료` : `${label} 등록 완료`);
     await loadIssues();
   };
@@ -559,8 +580,8 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
       return;
     }
 
-    const retainedImages = new Set(issues.filter(item => item.id !== issue.id).flatMap(item => [item.thumbnail_url, ...issueBodyImages(item.summary)]));
-    try { await removeArticleImages([issue.thumbnail_url, ...issueBodyImages(issue.summary)].filter(url => !retainedImages.has(url))); } catch (cleanupError) { console.error("[Issue image] Failed to remove deleted issue image", cleanupError); }
+    const retainedMedia = new Set(issues.filter(item => item.id !== issue.id).flatMap(item => [item.thumbnail_url, ...issueBodyMedia(item.summary)]));
+    try { await removeArticleMedia([issue.thumbnail_url, ...issueBodyMedia(issue.summary)].filter(url => !retainedMedia.has(url))); } catch (cleanupError) { console.error("[Issue image] Failed to remove deleted issue media", cleanupError); }
     await cleanUpAttachments([issue.attachment_path]);
 
     if (editingId === issue.id) resetForm();
@@ -649,9 +670,9 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
     }
 
     const deletedIds = new Set((deleted ?? []).map(item => item.id));
-    const retainedImages = new Set(issues.filter(issue => !deletedIds.has(issue.id)).flatMap(issue => [issue.thumbnail_url, ...issueBodyImages(issue.summary)]));
-    const deletedImageUrls = issues.filter(issue => deletedIds.has(issue.id)).flatMap(issue => [issue.thumbnail_url, ...issueBodyImages(issue.summary)]).filter(url => !retainedImages.has(url));
-    try { await removeArticleImages(deletedImageUrls); } catch (cleanupError) { console.error("[Issue image] Failed to remove deleted issue images", cleanupError); }
+    const retainedMedia = new Set(issues.filter(issue => !deletedIds.has(issue.id)).flatMap(issue => [issue.thumbnail_url, ...issueBodyMedia(issue.summary)]));
+    const deletedMediaUrls = issues.filter(issue => deletedIds.has(issue.id)).flatMap(issue => [issue.thumbnail_url, ...issueBodyMedia(issue.summary)]).filter(url => !retainedMedia.has(url));
+    try { await removeArticleMedia(deletedMediaUrls); } catch (cleanupError) { console.error("[Issue image] Failed to remove deleted issue media", cleanupError); }
     await cleanUpAttachments(issues.filter(issue => deletedIds.has(issue.id)).map(issue => issue.attachment_path));
 
     setSelectedIssueIds(current => {
@@ -666,32 +687,36 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
 
   return (
     <section className="space-y-6">
-      <header>
+      {!isFormOpen && <header>
         <h2 className="text-2xl font-medium text-white">{label} 관리</h2>
         {!isClip && <p className="mt-2 text-sm font-normal text-slate-400">등록된 {label} 글을 관리하세요.</p>}
-      </header>
+      </header>}
 
       {message && <p className="text-sm text-emerald-300">{message}</p>}
       {error && <p className="text-sm text-red-300">{error}</p>}
 
       {isFormOpen && (
-      <div className="space-y-4 rounded-lg border border-slate-800 bg-slate-900/60 p-5">
-        <div className="flex justify-end">
+      <div className="adminEditorSurface">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-xl font-medium text-slate-100">{editorTarget === "new" ? `새 ${label} 등록` : `${label} 수정`}</h1>
           <button
             type="button"
-            className="text-xs text-slate-400 hover:text-slate-100"
+            className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-100"
             onClick={resetForm}
             disabled={isSaving || bodyUploading}
           >
-            닫기
+            <ChevronLeft size={15} aria-hidden="true" /> 목록
           </button>
         </div>
+        {editorTarget !== "new" && editingId !== editorTarget ? (
+          <p className="text-sm text-slate-400" role="status">{hasLoaded ? "게시물을 찾을 수 없습니다." : error ? "게시물을 불러오지 못했습니다." : "게시물을 불러오는 중입니다."}</p>
+        ) : <>
         <div>
           <label htmlFor="issue-title" className="mb-2 block text-sm font-medium text-slate-300">제목</label>
-          <div className={isClip ? "flex gap-2" : "flex flex-wrap justify-end gap-2 sm:flex-nowrap"}>
+          <div className={isClip ? "flex gap-2" : "grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:justify-end"}>
             <input
               id="issue-title"
-              className={`h-10 min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-950/70 px-3 text-sm text-slate-100 outline-none focus:border-blue-400 ${isClip ? "" : "basis-full sm:basis-0"}`}
+              className={`h-10 min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-950/70 px-3 text-sm text-slate-100 outline-none focus:border-blue-400 ${isClip ? "" : "col-span-2 w-full sm:w-auto"}`}
               placeholder={`${label} 제목`}
               value={title}
               onChange={event => setTitle(event.target.value)}
@@ -702,7 +727,8 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
                 aria-label={`${issueFocusLabel} 카테고리`}
                 aria-required="true"
                 required
-                className="h-10 w-[144px] rounded-md border border-slate-700 bg-slate-950/80 pl-2 text-sm text-slate-200 outline-none focus:border-blue-400"
+                wrapperClassName="min-w-0"
+                className="h-10 w-full min-w-0 rounded-md border border-slate-700 bg-slate-950/80 pl-2 text-sm text-slate-200 outline-none focus:border-blue-400 sm:w-[144px]"
                 value={category}
                 onChange={event => setCategory(event.target.value as IssueFocusCategoryId | "")}
                 disabled={isSaving}
@@ -732,8 +758,8 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
               disabled={isSaving}
               onChange={setSummary}
               onUpload={url => {
-                if (draftStateRef.current.mounted) bodyUploadsRef.current.push(url);
-                else void removeStoredIssueImages([url]).catch(error => console.error("[Issue image] Failed to remove draft image", error));
+                if (draftStateRef.current.mounted && draftStateRef.current.editorTarget === editorTarget) bodyUploadsRef.current.push(url);
+                else void removeStoredIssueMedia([url]).catch(error => console.error("[Issue image] Failed to remove draft media", error));
               }}
               onBusyChange={setBodyUploading}
             />
@@ -865,6 +891,7 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
             {isSaving ? "저장 중" : editingId ? "수정 저장" : "등록"}
           </button>
         </div>
+        </>}
       </div>
       )}
 
@@ -944,7 +971,7 @@ function IssuesPanel({ table = "issues" }: { table?: "issues" | "news_clips" }) 
                   <button
                     type="button"
                     className="whitespace-nowrap rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-blue-400 hover:text-white"
-                    onClick={() => handleEdit(issue)}
+                    onClick={() => onEditorChange(issue.id)}
                   >
                     수정
                   </button>
