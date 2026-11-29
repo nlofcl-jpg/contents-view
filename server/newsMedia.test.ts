@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NEWS_IMAGE_LIMIT, newsImageKeyFromUrl, newsMediaHref, parseNewsMediaKey } from "../shared/newsMedia";
 import newsMediaHandler from "./newsMedia";
+import { ISSUE_DOCUMENT_PREFIX } from "../shared/issueDocument";
 
 const { authenticate, from } = vi.hoisted(() => ({ authenticate: vi.fn(), from: vi.fn() }));
 vi.mock("./_core/env", () => ({ ENV: { supabaseUrl: "https://example.supabase.co", supabaseServiceRoleKey: "example" } }));
@@ -10,6 +11,7 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ from }) }));
 
 const image = "r2/images/77f52259-845e-4eb3-86be-e72b923a1fb9.webp";
 const audio = "r2/attachments/e211657a-ad96-4197-98ed-716dbeadceb9.mp3";
+const video = "r2/body-videos/e211657a-ad96-4197-98ed-716dbeadceb9.mp4";
 
 function request(method: string, body?: object, query: object = {}) {
   const req = { method, body, query, headers: {} } as Request;
@@ -77,5 +79,44 @@ describe("private news media storage", () => {
     const [status, url] = published.res.redirect.mock.calls[0];
     expect(status).toBe(302);
     expect(new URL(url).searchParams.get("response-content-disposition")).toContain("attachment; filename*=");
+  });
+
+  it("signs MP4 body video uploads, rejecting unconverted sources", async () => {
+    authenticate.mockResolvedValue({ role: "admin" });
+    const upload = (extension: string) => request("POST", { action: "upload", kind: "body-videos", extension, bytes: 1200 });
+    const source = upload("mov");
+    await source.run();
+    expect(source.res.status).toHaveBeenCalledWith(400);
+    const encoded = upload("mp4");
+    await encoded.run();
+    expect(parseNewsMediaKey(encoded.res.json.mock.calls[0][0].key)?.kind).toBe("body-videos");
+  });
+
+  it("requires a published body video reference for guests but allows admin draft previews", async () => {
+    const src = `https://contents.example${newsMediaHref(video)}`;
+    const row = (type: string) => ({ summary: ISSUE_DOCUMENT_PREFIX + JSON.stringify({ type: "doc", content: [{ type, attrs: { src } }] }) });
+    function mockRows(data: object[]) {
+      const query = {
+        select: vi.fn().mockReturnThis(), like: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(), then: (resolve: (result: object) => void) => resolve({ data, error: null }),
+      };
+      from.mockReturnValue(query);
+      return query;
+    }
+    const lookup = mockRows([row("image")]);
+    const guest = request("GET", undefined, { key: video });
+    await guest.run();
+    expect(guest.res.status).toHaveBeenCalledWith(404);
+    expect(lookup.eq).toHaveBeenCalledWith("is_published", true);
+
+    authenticate.mockResolvedValueOnce({ role: "admin" });
+    const draft = request("GET", undefined, { key: video });
+    await draft.run();
+    expect(draft.res.redirect).toHaveBeenCalledWith(302, expect.any(String));
+
+    mockRows([row("video")]);
+    const published = request("GET", undefined, { key: video });
+    await published.run();
+    expect(published.res.redirect).toHaveBeenCalledWith(302, expect.any(String));
   });
 });

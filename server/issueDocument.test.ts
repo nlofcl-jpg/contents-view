@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import IssueBody from "../client/src/components/IssueBody";
 import { issueEditorDocument, stripIssueBodyFormatting } from "../shared/issueBody";
-import { ISSUE_DOCUMENT_PREFIX, issueBodyImages, issueFontColor, issueFontSize, readIssueDocument, type IssueNode } from "../shared/issueDocument";
+import { ISSUE_DOCUMENT_PREFIX, issueBodyMedia, issueFontColor, issueFontSize, readIssueDocument, type IssueNode } from "../shared/issueDocument";
+import { newsMediaHref } from "../shared/newsMedia";
 
 const serialize = (doc: IssueNode) => ISSUE_DOCUMENT_PREFIX + JSON.stringify(doc);
 
@@ -27,7 +28,7 @@ describe("rich issue documents", () => {
     const value = serialize(doc);
     expect(issueEditorDocument(value)).toEqual(doc);
     expect(stripIssueBodyFormatting(value)).toBe("본문 다음 문장");
-    expect(issueBodyImages(value)).toEqual(["https://example.com/body.webp"]);
+    expect(issueBodyMedia(value)).toEqual(["https://example.com/body.webp"]);
     const html = renderToStaticMarkup(createElement(IssueBody, { value }));
     expect(html).toContain('<strong><span style="font-size:28px;color:#38bdf8">본문</span></strong>');
     expect(html).toContain('src="https://example.com/body.webp"');
@@ -44,7 +45,36 @@ describe("rich issue documents", () => {
     expect(html).not.toContain("javascript:");
     expect(html).not.toContain("style=");
     expect(html).toContain("&lt;script&gt;");
-    expect(issueBodyImages(value)).toEqual([]);
+    expect(issueBodyMedia(value)).toEqual([]);
+  });
+
+  it("renders only managed body videos and keeps them out of article summary text", () => {
+    const href = newsMediaHref("r2/body-videos/e211657a-ad96-4197-98ed-716dbeadceb9.mp4");
+    const src = `https://contents.example${href}`;
+    const value = serialize({ type: "doc", content: [
+      { type: "video", attrs: { src } },
+      { type: "video", attrs: { src: "https://external.example/clip.mp4" } },
+    ] });
+    const html = renderToStaticMarkup(createElement(IssueBody, { value }));
+    expect(html).toContain(`<video src="${href}" controls=""`);
+    expect(html).not.toContain("external.example");
+    expect(issueBodyMedia(value)).toEqual([src]);
+    expect(stripIssueBodyFormatting(value)).toBe("");
+  });
+
+  it("renders saved paragraph and image alignment with a bounded image width", () => {
+    const value = serialize({ type: "doc", content: [
+      { type: "paragraph", attrs: { textAlign: "center" }, content: [{ type: "text", text: "Centered" }] },
+      { type: "heading", attrs: { textAlign: "right", level: 2 }, content: [{ type: "text", text: "Right" }] },
+      { type: "image", attrs: { src: "https://example.com/one.webp", width: 280, align: "left" } },
+      { type: "image", attrs: { src: "https://example.com/two.webp", width: 99999, align: "absolute" } },
+    ] });
+    const html = renderToStaticMarkup(createElement(IssueBody, { value }));
+    expect(html).toContain('<p style="text-align:center">Centered</p>');
+    expect(html).toContain('<h2 style="text-align:right">Right</h2>');
+    expect(html).toContain('width="280" data-issue-image-align="left"');
+    expect(html).not.toContain('width="99999"');
+    expect(html).not.toContain('data-issue-image-align="absolute"');
   });
 
   it("normalizes safe pasted colors and discards unsafe or unsupported CSS", () => {

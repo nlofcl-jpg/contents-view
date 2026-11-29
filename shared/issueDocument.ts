@@ -1,3 +1,5 @@
+import { newsBodyVideoKeyFromUrl } from "./newsMedia";
+
 export const ISSUE_DOCUMENT_PREFIX = "<!--contents-view-editor:v1-->";
 export type IssueNode = {
   type: string;
@@ -36,6 +38,15 @@ export function issueFontSize(value: unknown): string | undefined {
   return size >= 10 && size <= 72 ? `${size}px` : undefined;
 }
 
+export function issueAlignment(value: unknown): "left" | "center" | "right" | undefined {
+  return value === "left" || value === "center" || value === "right" ? value : undefined;
+}
+
+export function issueImageWidth(value: unknown): number | undefined {
+  const width = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+  return typeof width === "number" && Number.isInteger(width) && width > 0 && width <= 8192 ? width : undefined;
+}
+
 export function issueFontColor(value: unknown): string | undefined {
   if (typeof value !== "string") return;
   const color = value.trim().toLowerCase();
@@ -57,11 +68,14 @@ export function issueDocumentText(node: IssueNode): string {
   );
 }
 
-export function issueBodyImages(value: string): string[] {
+export function issueBodyMedia(value: string): string[] {
   const urls = new Set<string>();
   const visit = (node: IssueNode) => {
-    const src = node.type === "image" && safeIssueUrl(node.attrs?.src);
-    if (src) urls.add(src);
+    const src = safeIssueUrl(node.attrs?.src);
+    if (src) {
+      const isBodyVideo = Boolean(newsBodyVideoKeyFromUrl(src));
+      if (isBodyVideo ? node.type === "video" : node.type === "image") urls.add(src);
+    }
     node.content?.forEach(visit);
   };
   const doc = readIssueDocument(value);

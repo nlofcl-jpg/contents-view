@@ -4,10 +4,10 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createClient } from "@supabase/supabase-js";
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { issueBodyImages } from "../shared/issueDocument";
+import { issueBodyMedia } from "../shared/issueDocument";
 import {
   DEFAULT_NEWS_MEDIA_ORIGIN, NEWS_ATTACHMENT_LIMIT, NEWS_IMAGE_LIMIT,
-  newsImageKeyFromUrl, newsMediaHref, newsMediaMime, parseNewsMediaKey,
+  newsBodyVideoKeyFromUrl, newsImageKeyFromUrl, newsMediaHref, newsMediaMime, parseNewsMediaKey,
 } from "../shared/newsMedia";
 import { SUPABASE_ACCESS_TOKEN_COOKIE } from "../shared/const";
 import { ENV } from "./_core/env";
@@ -15,7 +15,7 @@ import { authenticateSupabaseBearer } from "./_core/supabase";
 
 const uploadInput = z.object({
   action: z.literal("upload"),
-  kind: z.enum(["images", "attachments"]),
+  kind: z.enum(["images", "attachments", "body-videos"]),
   extension: z.string().regex(/^[a-z0-9]+$/).max(5),
   bytes: z.number().int().positive().max(NEWS_ATTACHMENT_LIMIT),
 });
@@ -60,13 +60,21 @@ export async function findNewsMediaReference(key: string, publishedOnly: boolean
       if (data) return { name: typeof data.attachment_name === "string" ? data.attachment_name : null };
       continue;
     }
-    // Match the UUID first, then verify that the stored URL names this exact image object.
+    // Match the UUID first, then verify the exact object key in the article.
     const id = key.split("/").pop()!.split(".")[0];
-    let request = source.select("thumbnail_url,summary").or(`thumbnail_url.like.*${id}*,summary.like.*${id}*`);
+    const isBodyVideo = media.kind === "body-videos";
+    let request = isBodyVideo
+      ? source.select("summary,thumbnail_url").like("summary", `%${id}%`)
+      : source.select("summary,thumbnail_url").or(`thumbnail_url.like.*${id}*,summary.like.*${id}*`);
     if (publishedOnly) request = request.eq("is_published", true);
     const { data, error } = await request;
     if (error) throw error;
-    if (data.some(row => [row.thumbnail_url, ...issueBodyImages(row.summary)].some(url => url && newsImageKeyFromUrl(url) === key))) return { name: null };
+    const keyFromUrl = isBodyVideo ? newsBodyVideoKeyFromUrl : newsImageKeyFromUrl;
+    if (data.some(row => {
+      const urls = issueBodyMedia(row.summary ?? "");
+      if (!isBodyVideo && row.thumbnail_url) urls.push(row.thumbnail_url);
+      return urls.some(url => keyFromUrl(url) === key);
+    })) return { name: null };
   }
   return null;
 }
@@ -92,7 +100,7 @@ export default async function newsMediaHandler(req: Request, res: Response) {
       const media = parseNewsMediaKey(req.query.key);
       if (!media) return res.status(404).end();
       const reference = await findNewsMediaReference(media.key, true);
-      if (!reference && (media.kind !== "images" || !await isAdmin(req))) return res.status(404).end();
+      if (!reference && (media.kind === "attachments" || !await isAdmin(req))) return res.status(404).end();
       const inline = /^(image|video|audio)\//.test(media.contentType);
       const download = inline && req.query.download !== "1" ? undefined :
         `attachment; filename*=UTF-8''${safeDownloadName(reference?.name ?? media.key.split("/").pop()!)}`;
