@@ -15,6 +15,7 @@ import { loadWithNewsAttachments, newsAttachmentAccept, removeUnusedNewsAttachme
 import { stripIssueBodyFormatting } from "@shared/issueBody";
 import { issueBodyMedia } from "@shared/issueDocument";
 import { newsBodyVideoKeyFromUrl, newsImageKeyFromUrl } from "@shared/newsMedia";
+import { getPageScrollTarget } from "@/lib/pageScroll";
 
 const IssueBodyEditor = lazy(() => import("@/components/IssueBodyEditor"));
 
@@ -49,7 +50,7 @@ export default function Admin() {
   };
 
   useEffect(() => {
-    if (editorTarget) document.querySelector(".mainContent")?.scrollTo({ top: 0 });
+    if (editorTarget) getPageScrollTarget(document.querySelector<HTMLElement>(".mainContent")).scrollTo({ top: 0 });
   }, [editorTarget]);
 
   useEffect(() => {

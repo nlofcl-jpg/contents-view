@@ -1,13 +1,6 @@
-import { useEffect } from "react";
 import { Link } from "wouter";
 
 export default function TermsOfService() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "이용약관 | TRENDIA";
-    return () => { document.title = previousTitle; };
-  }, []);
-
   return (
     <div className="privacyPage">
       <header className="privacyHeader">

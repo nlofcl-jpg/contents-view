@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 export function shouldShowBrandIntro() {
   return typeof window !== "undefined" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -12,7 +13,7 @@ export default function BrandIntro({ onComplete }: { onComplete: () => void }) {
     return () => window.clearTimeout(timeout);
   }, [imageReady, onComplete]);
 
-  return (
+  return createPortal(
     <div className="brandIntro" aria-hidden="true">
       <img
         className={imageReady ? "brandIntroLogo is-ready" : "brandIntroLogo"}
@@ -24,6 +25,7 @@ export default function BrandIntro({ onComplete }: { onComplete: () => void }) {
         onError={onComplete}
         onAnimationEnd={onComplete}
       />
-    </div>
+    </div>,
+    document.body,
   );
 }

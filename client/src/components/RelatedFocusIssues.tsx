@@ -4,6 +4,7 @@ import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "wouter";
 import { getIssueFocusCategoryValues, type IssueFocusCategoryId } from "@/lib/issueFocusCategories";
+import { getPageScrollTarget } from "@/lib/pageScroll";
 import { supabase } from "@/lib/supabase";
 
 const MAX_RELATED_ISSUES = 5;
@@ -69,8 +70,8 @@ function RelatedIssueCarousel({ issues }: { issues: RelatedIssue[] }) {
               <li className="issueRelatedSlide" key={issue.id}>
                 <Link href={`/news/issues/${issue.id}`} className="issueRelatedCard" title={title} onClick={event => {
                   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  const scroller = event.currentTarget.closest(".mainContent");
-                  (scroller ?? window).scrollTo({ top: 0, behavior: "instant" });
+                  const scroller = event.currentTarget.closest<HTMLElement>(".mainContent");
+                  getPageScrollTarget(scroller).scrollTo({ top: 0, behavior: "instant" });
                 }}>
                   {issue.thumbnail_url
                     ? <img className="issueRelatedThumbnail" src={issue.thumbnail_url} alt="" loading="lazy" draggable={false} />

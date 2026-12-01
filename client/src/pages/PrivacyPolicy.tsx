@@ -1,15 +1,6 @@
-import { useEffect } from "react";
 import { PARTNERSHIP_RETENTION_NOTICE, PARTNERSHIP_TRANSFER_NOTICE } from "@shared/partnershipConsent";
 
 export default function PrivacyPolicy() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "개인정보처리방침 | TRENDIA";
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
-
   return (
     <div className="privacyPage">
       <header className="privacyHeader">

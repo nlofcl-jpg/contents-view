@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { Link } from "wouter";
 import LatestNewsInfo from "@/components/LatestNewsInfo";
 import { issueClippingLabel, issueFocusLabel } from "@/lib/newsNavigation";
+import { getPageScrollTarget } from "@/lib/pageScroll";
 import { supabase } from "@/lib/supabase";
 import { trpc } from "@/lib/trpc";
 
@@ -133,7 +134,7 @@ function IssueCollectionPanel({ showBriefings }: { showBriefings: boolean }) {
             onClick={event => {
               if (!window.matchMedia("(width < 960px)").matches) return;
               const scroller = event.currentTarget.closest<HTMLElement>(".mainContent");
-              (scroller ?? window).scrollTo({ top: 0, behavior: "instant" });
+              getPageScrollTarget(scroller).scrollTo({ top: 0, behavior: "instant" });
             }}
           >
             더보기 <ChevronRight size={14} aria-hidden="true" />

@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { UnifiedChart } from "@/components/UnifiedChart";
 import { getLoginUrl } from "@/const";
-import type { HeroAnalysisResult as AnalysisResult } from "@/lib/heroAnalysis";
+import { getHeroAnalysisRange, heroChartUnits, type HeroAnalysisResult as AnalysisResult, type HeroChartFilters, type NaverKeywordResult } from "@/lib/heroAnalysis";
+import { trpc } from "@/lib/trpc";
 import { formatDecimal, formatDelta, formatNumber, formatPercent, formatRatio, getBlogCompetitionStrength, getBlogSearchRatio, getCompetitionLabel, getSeriesSummary } from "@/lib/naverKeywordMetrics";
 import { naverShoppingCategories } from "@shared/naverShoppingCategories";
 
@@ -78,11 +79,46 @@ function ResultChart({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-function ChartFilterConditions({ range, keywords, category }: {
-  range: Extract<AnalysisResult, { kind: "naver" | "shopping" }>["range"];
+const chartFilterFields = "mt-1 block h-9 w-full min-w-0 rounded border border-white/15 bg-slate-900 px-2 text-xs text-slate-100";
+const trendAges = [["1", "12세 이하"], ["2", "10대"], ["3,4", "20대"], ["5,6", "30대"], ["7,8", "40대"], ["9,10", "50대"], ["11", "60대 이상"]];
+const shoppingAges = [10, 20, 30, 40, 50, 60].map(age => [String(age), age === 60 ? "60대 이상" : `${age}대`]);
+
+function ChartFilterConditions({ range, keywords, category, kind, applyFilters, busy, error }: {
+  range: HeroChartFilters;
   keywords: string[];
   category?: string;
+  kind: "naver" | "shopping";
+  applyFilters: (filters: HeroChartFilters) => Promise<void>;
+  busy: boolean;
+  error: string;
 }) {
+  const ageChoices = kind === "shopping" ? shoppingAges : trendAges;
+  const ageLabel = ageChoices.find(([value]) => value === range.ages?.join(","))?.[1] ?? "전체";
+  const [invalidPeriod, setInvalidPeriod] = useState(false);
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    const read = (key: string) => String(form.get(key) ?? "");
+    const startDate = read("startDate");
+    const endDate = read("endDate");
+    setInvalidPeriod(startDate > endDate);
+    if (startDate > endDate) return;
+    const device = read("device");
+    const gender = read("gender");
+    const timeUnit = read("timeUnit");
+    const age = read("age");
+    const categoryCode = read("category");
+    void applyFilters({
+      startDate, endDate,
+      timeUnit: timeUnit === "week" || timeUnit === "month" ? timeUnit : "date",
+      device: device === "PC" || device === "모바일" ? device : undefined,
+      gender: gender === "여성" || gender === "남성" ? gender : undefined,
+      ages: age ? age.split(",") : undefined,
+      categoryCode: categoryCode || undefined,
+    });
+  };
+
   return (
     <section>
       <h4 className="mb-2 text-xs font-medium text-slate-400">그래프 필터 조건</h4>
@@ -93,8 +129,13 @@ function ChartFilterConditions({ range, keywords, category }: {
         </div>
         <div className="flex gap-1.5">
           <dt className="text-slate-400">단위</dt>
-          <dd>일간</dd>
+          <dd>{heroChartUnits[range.timeUnit]}</dd>
         </div>
+        <div className="flex gap-1.5">
+          <dt className="text-slate-400">기기 · 성별 · 연령</dt>
+          <dd>{range.device ?? "전체"} · {range.gender ?? "전체"} · {ageLabel}</dd>
+        </div>
+        {category && <div className="flex gap-1.5"><dt className="shrink-0 text-slate-400">카테고리</dt><dd className="min-w-0 break-words">{category}</dd></div>}
       </dl>
       <details className="group mt-2">
         <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs text-sky-300 hover:underline [&::-webkit-details-marker]:hidden">
@@ -102,23 +143,36 @@ function ChartFilterConditions({ range, keywords, category }: {
           <span className="hidden group-open:inline">필터 조건 접기</span>
           <ChevronDown size={13} className="group-open:rotate-180" aria-hidden="true" />
         </summary>
-        <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs leading-5 text-slate-200">
-          {keywords.length > 0 && (
-            <>
-              <dt className="text-slate-400">검색어</dt>
-              <dd className="break-words">{keywords.join(" · ")}</dd>
-            </>
-          )}
-          {category && (
-            <>
-              <dt className="text-slate-400">카테고리</dt>
-              <dd className="break-words">{category}</dd>
-            </>
-          )}
-          <dt className="text-slate-400">기기</dt><dd>전체</dd>
-          <dt className="text-slate-400">성별</dt><dd>전체</dd>
-          <dt className="text-slate-400">연령</dt><dd>전체</dd>
-        </dl>
+        {keywords.length > 0 && <p className="mt-2 break-words text-xs text-slate-400">검색어: {keywords.join(" · ")}</p>}
+        <form className="mt-3" onSubmit={submit} aria-busy={busy}>
+          <fieldset disabled={busy} className="grid min-w-0 grid-cols-2 gap-2 text-xs text-slate-400 sm:grid-cols-3">
+            <label>시작일<input className={chartFilterFields} type="date" name="startDate" required max={getHeroAnalysisRange().endDate} defaultValue={range.startDate} /></label>
+            <label>종료일<input className={chartFilterFields} type="date" name="endDate" required max={getHeroAnalysisRange().endDate} defaultValue={range.endDate} /></label>
+            <label>단위<select className={chartFilterFields} name="timeUnit" defaultValue={range.timeUnit}>
+              {Object.entries(heroChartUnits).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
+            <label>기기<select className={chartFilterFields} name="device" defaultValue={range.device ?? ""}>
+              <option value="">전체</option><option>PC</option><option>모바일</option>
+            </select></label>
+            <label>성별<select className={chartFilterFields} name="gender" defaultValue={range.gender ?? ""}>
+              <option value="">전체</option><option>여성</option><option>남성</option>
+            </select></label>
+            <label>연령<select className={chartFilterFields} name="age" defaultValue={range.ages?.join(",") ?? ""}>
+              <option value="">전체</option>
+              {ageChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
+            {kind === "shopping" && (
+              <label className="col-span-2">카테고리 클릭량<select className={chartFilterFields} name="category" defaultValue={range.categoryCode ?? ""}>
+                <option value="">검색어 기준 자동 선택</option>
+                {Object.entries(naverShoppingCategories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select></label>
+            )}
+          </fieldset>
+          {invalidPeriod ? <p role="alert" className="mt-2 text-xs text-rose-300">시작일은 종료일보다 늦을 수 없습니다.</p> : error && <p role="alert" className="mt-2 text-xs text-rose-300">{error}</p>}
+          <button disabled={busy} type="submit" className="mt-3 rounded bg-sky-400/15 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-400/25 disabled:opacity-50">
+            {busy ? "조회 중…" : "필터 적용"}
+          </button>
+        </form>
       </details>
     </section>
   );
@@ -127,7 +181,45 @@ function ChartFilterConditions({ range, keywords, category }: {
 const searchLayer = { trend: true, shopping: false };
 const shoppingLayer = { trend: false, shopping: true };
 
-export default function HeroAnalysisResult({ result }: { result: AnalysisResult }) {
+export default function HeroAnalysisResult({ result: initialResult, keyword }: { result: AnalysisResult; keyword: string }) {
+  const [updatedResult, setUpdatedResult] = useState<AnalysisResult | null>(null);
+  const [filterError, setFilterError] = useState("");
+  const naverFilters = trpc.naver.unifiedInsight.useMutation();
+  const shoppingFilters = trpc.naver.shoppingStatistics.useMutation();
+  const busy = naverFilters.isPending || shoppingFilters.isPending;
+  const result = updatedResult ?? initialResult;
+  const applyFilters = async (range: HeroChartFilters) => {
+    if (busy || (result.kind !== "naver" && result.kind !== "shopping")) return;
+    setFilterError("");
+    const { categoryCode, ...filters } = range;
+    const request = { keywords: [keyword], ...filters };
+    try {
+      if (result.kind === "naver") {
+        const data = await naverFilters.mutateAsync(request) as NaverKeywordResult;
+        if (!data.success || !data.keywords.some(key => data.trend?.[key]?.length)) {
+          setFilterError(data.error || "선택한 조건의 검색 트렌드가 없습니다.");
+          return;
+        }
+        setUpdatedResult({ kind: "naver", data, range });
+      } else {
+        const data = await shoppingFilters.mutateAsync({
+          requests: [request], keywordForCategory: keyword, categoryCode,
+          categoryFilters: {
+            ...filters,
+            device: filters.device === "PC" ? "pc" : filters.device === "모바일" ? "mo" : undefined,
+            gender: filters.gender === "남성" ? "m" : filters.gender === "여성" ? "f" : undefined,
+          },
+        });
+        if (!data.category?.data.length && !Object.values(data.comparisons[0]?.shopping ?? {}).some(points => points.length)) {
+          setFilterError(data.comparisons[0]?.error || data.category?.error || "선택한 조건의 쇼핑 트렌드가 없습니다.");
+          return;
+        }
+        setUpdatedResult({ kind: "shopping", data, range });
+      }
+    } catch (cause) {
+      setFilterError(cause instanceof Error ? cause.message : "필터 결과를 불러오지 못했습니다.");
+    }
+  };
   switch (result.kind) {
     case "error":
       return (
@@ -201,7 +293,7 @@ export default function HeroAnalysisResult({ result }: { result: AnalysisResult 
               <ResultChart title="검색 트렌드 비교">
                 <UnifiedChart data={{ keywords: data.keywords, trend: data.trend, shopping: {} }} visibleLayers={searchLayer} {...range} />
               </ResultChart>
-              <ChartFilterConditions range={range} keywords={data.keywords.filter(keyword => data.trend[keyword]?.length)} />
+              <ChartFilterConditions kind="naver" range={range} keywords={data.keywords.filter(keyword => data.trend[keyword]?.length)} applyFilters={applyFilters} busy={busy} error={filterError} />
             </>
           )}
         </div>
@@ -224,7 +316,7 @@ export default function HeroAnalysisResult({ result }: { result: AnalysisResult 
           <ResultChart title="쇼핑 트렌드 비교">
             <UnifiedChart data={{ keywords, trend: {}, shopping, categorySeries }} visibleLayers={shoppingLayer} {...range} />
           </ResultChart>
-          <ChartFilterConditions range={range} keywords={keywords} category={categoryLabel} />
+          <ChartFilterConditions kind="shopping" range={range} keywords={keywords} category={categoryLabel} applyFilters={applyFilters} busy={busy} error={filterError} />
         </div>
       );
     }

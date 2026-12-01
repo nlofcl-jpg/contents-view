@@ -31,6 +31,11 @@ export default function SupportChat() {
     if (!launcher || !footer || !scroller) return;
     let frame = 0;
     const update = () => {
+      if (!footer.getClientRects().length) {
+        launcher.style.transform = "";
+        launcher.style.visibility = "";
+        return;
+      }
       const footerTop = footer.getBoundingClientRect().top;
       const bottom = parseFloat(getComputedStyle(launcher).bottom) || 0;
       const lift = Math.max(0, window.innerHeight - footerTop + 12 - bottom);
@@ -46,12 +51,14 @@ export default function SupportChat() {
     observer.observe(scroller);
     for (const child of Array.from(scroller.children)) observer.observe(child);
     scroller.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     update();
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
       scroller.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
   }, [location]);

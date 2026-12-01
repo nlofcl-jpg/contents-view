@@ -12,11 +12,23 @@ export const heroAnalysisLabels = {
 
 export type HeroAnalysisPlatform = keyof typeof heroAnalysisLabels;
 
-export function getHeroAnalysisRange(today = new Date()) {
+export const heroChartUnits = { date: "일간", week: "주간", month: "월간" } as const;
+
+export type HeroChartFilters = {
+  startDate: string;
+  endDate: string;
+  timeUnit: keyof typeof heroChartUnits;
+  device?: "PC" | "모바일";
+  gender?: "여성" | "남성";
+  ages?: string[];
+  categoryCode?: string;
+};
+
+export function getHeroAnalysisRange(today = new Date()): HeroChartFilters {
   return {
     startDate: format(subDays(today, 30), "yyyy-MM-dd"),
     endDate: format(today, "yyyy-MM-dd"),
-    timeUnit: "date" as const,
+    timeUnit: "date",
   };
 }
 

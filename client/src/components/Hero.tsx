@@ -9,6 +9,7 @@ import GuestAccessPrompt from "@/components/GuestAccessPrompt";
 import { SearchGlowForm } from "@/components/SearchGlowForm";
 import VoiceSearchButton from "@/components/VoiceSearchButton";
 import { heroAnalysisLabels, type HeroAnalysisPlatform } from "@/lib/heroAnalysis";
+import { getPageScrollTarget } from "@/lib/pageScroll";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const aiPlatform = { value: "ai", label: "AI 모드", className: "isAi" } as const;
@@ -48,6 +49,7 @@ export default function Hero() {
   const [aiEntryOrigin, setAiEntryOrigin] = useState<DOMRectReadOnly | null>(null);
   const [keyword, setKeyword] = useState("");
   const [guestKeyword, setGuestKeyword] = useState<string | null>(null);
+  const [platformNotice, setPlatformNotice] = useState(0);
   const isAiMode = selectedPlatform?.value === "ai";
   const displayedPlatform = selectedPlatform?.value === "ai" ? null : selectedPlatform;
   const { ranking: googleRanking } = useGoogleLiveRanking();
@@ -65,13 +67,16 @@ export default function Hero() {
     // Anchor the backdrop to the hero's unscrolled position.
     const updateBounds = () => {
       const bounds = hero.getBoundingClientRect();
-      const top = bounds.top + (scroller?.scrollTop ?? window.scrollY);
+      const scrollTarget = getPageScrollTarget(scroller);
+      const usesDocumentScroll = !(scrollTarget instanceof HTMLElement);
+      const top = bounds.top + (usesDocumentScroll ? window.scrollY : scrollTarget.scrollTop);
       const slideOffset = scroller ? Number.parseFloat(getComputedStyle(scroller).left) || 0 : 0;
       backdrop.style.top = `${top}px`;
-      backdrop.style.left = `${bounds.left + (scroller?.scrollLeft ?? window.scrollX) - slideOffset}px`;
+      backdrop.style.left = `${bounds.left + (usesDocumentScroll ? window.scrollX : scrollTarget.scrollLeft) - slideOffset}px`;
       backdrop.style.width = `${bounds.width}px`;
       backdrop.style.height = `${bounds.height}px`;
-      backdrop.style.setProperty("--hero-backdrop-clip-top", `${(scroller?.getBoundingClientRect().top ?? 0) - top}px`);
+      const contentTop = (scroller?.getBoundingClientRect().top ?? 0) + (usesDocumentScroll ? window.scrollY : 0);
+      backdrop.style.setProperty("--hero-backdrop-clip-top", `${contentTop - top}px`);
       backdrop.style.visibility = "visible";
     };
 
@@ -96,6 +101,12 @@ export default function Hero() {
     submitOpeningAnalysisRef.current = false;
     aiInputRef.current?.form?.requestSubmit();
   }, [isAiPageOpen]);
+
+  useEffect(() => {
+    if (!platformNotice) return;
+    const timeout = window.setTimeout(() => setPlatformNotice(0), 2400);
+    return () => window.clearTimeout(timeout);
+  }, [platformNotice]);
 
   useLayoutEffect(() => {
     const input = aiInputRef.current;
@@ -155,6 +166,7 @@ export default function Hero() {
     const platforms = isAiPageOpen ? chatSearchPlatforms : searchPlatforms;
     const platform = value === aiPlatform.value ? aiPlatform : platforms.find(item => item.value === value);
     if (!platform) return;
+    setPlatformNotice(0);
     setSelectedPlatform(platform);
     if (platform.value === "ai" && !isAiPageOpen) {
       setAiEntryOrigin(searchFormRef.current?.getBoundingClientRect() ?? null);
@@ -282,7 +294,7 @@ export default function Hero() {
           <SearchGlowForm ref={searchFormRef} className="heroSearch heroHomeSearch" data-expanded={isHomeInputExpanded} role="search" aria-label="트렌드 분석" onSubmit={event => {
             event.preventDefault();
             if (!selectedPlatform) {
-              if (keyword.trim()) selectPlatform("ai");
+              if (keyword.trim()) setPlatformNotice(count => count + 1);
               return;
             }
             handleHeroSearch();
@@ -304,6 +316,9 @@ export default function Hero() {
         onLogin={goToGuestAuth}
       />
     </section>
+    <div className="heroPlatformNoticeRegion" role="status">
+      {platformNotice > 0 && <span className="heroPlatformNotice">분석할 플랫폼을 선택하세요.</span>}
+    </div>
     </>
   );
 }

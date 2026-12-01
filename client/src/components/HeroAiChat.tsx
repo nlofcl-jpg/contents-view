@@ -236,7 +236,7 @@ export default function HeroAiChat({ input, setInput, renderInput, analysisPlatf
               <div className="aiTestUserMessage"><span className="sr-only">나</span><p>{message.keyword}</p></div>
               <article className="aiTestReply min-w-0" aria-label={heroAnalysisLabels[message.platform]}>
                 <h3 className="mb-3 text-sm font-semibold text-slate-100">{heroAnalysisLabels[message.platform]}</h3>
-                <HeroAnalysisResult result={message.result} />
+                <HeroAnalysisResult result={message.result} keyword={message.keyword} />
               </article>
             </div>
           ) : message.role === "user" ? (

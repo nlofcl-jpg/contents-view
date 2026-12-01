@@ -30,6 +30,7 @@ import MyPageModal from "@/components/MyPageModal";
 import NoticesDialog from "@/components/NoticesDialog";
 import { MobileMenuDrawer } from "@/components/MobileMenuDrawer";
 import GuestAccessPrompt from "@/components/GuestAccessPrompt";
+import { getPageScrollTarget } from "@/lib/pageScroll";
 import { Route, Switch, Router as WouterRouter } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -132,7 +133,7 @@ function App() {
 
   const navigateFromMobileMenu = (path: string) => {
     const navigate = () => {
-      mainContentRef.current?.scrollTo({ top: 0 });
+      getPageScrollTarget(mainContentRef.current).scrollTo({ top: 0 });
       setLocation(path);
     };
     if (path === "/" || !requestGuestMenuAccess(path, navigate)) navigate();
