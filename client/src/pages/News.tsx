@@ -380,7 +380,7 @@ export default function News() {
         <section className="issuesSection" role="tabpanel" aria-label={`${issueFocusLabel} 목록`}>
           {!isLoadingIssues && !issuesError && featuredIssue && (
             <Link href={`/news/issues/${featuredIssue.id}`} className="issueFeaturedCard">
-              <div className="issueFeaturedMedia issueCardImageFallback">
+              <div className={`issueFeaturedMedia${featuredIssue.thumbnail_url ? "" : " issueCardImageFallback"}`}>
                 {featuredIssue.thumbnail_url && <img className="issueFeaturedImage" src={featuredIssue.thumbnail_url} alt="" />}
               </div>
               <div className="issueFeaturedCopy">

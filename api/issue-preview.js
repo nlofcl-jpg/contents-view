@@ -84,7 +84,7 @@ function stripIssueBodyFormatting(value) {
 
 // server/issuePreview.ts
 var SITE_ORIGIN = "https://trendi-a.vercel.app";
-var FALLBACK_IMAGE = `${SITE_ORIGIN}/trendia-symbol.png`;
+var FALLBACK_IMAGE = `${SITE_ORIGIN}/trendia-mark.png`;
 function escapeHtml(value) {
   return value.replace(/[&<>"']/g, (character) => {
     const entities = {

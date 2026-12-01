@@ -40,7 +40,7 @@ describe("buildIssueKakaoFeed", () => {
 
     expect(feed.content.title).toBe("두 번째 이슈");
     expect(feed.content.description).toBe("기사 요약");
-    expect(feed.content.imageUrl).toBe("https://trendi-a.vercel.app/trendia-symbol.png");
+    expect(feed.content.imageUrl).toBe("https://trendi-a.vercel.app/trendia-mark.png");
     expect(feed.content.imageWidth / feed.content.imageHeight).toBe(2);
     expect(feed.content.link.webUrl).toContain("/news/issues/second-issue");
   });

@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { stripIssueBodyFormatting } from "../shared/issueBody";
 
 const SITE_ORIGIN = "https://trendi-a.vercel.app";
-const FALLBACK_IMAGE = `${SITE_ORIGIN}/trendia-symbol.png`;
+const FALLBACK_IMAGE = `${SITE_ORIGIN}/trendia-mark.png`;
 
 type IssuePreview = {
   title: string;

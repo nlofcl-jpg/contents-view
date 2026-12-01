@@ -1,6 +1,7 @@
+import BrandIntro, { shouldShowBrandIntro } from "@/components/BrandIntro";
 import { isSupabaseConfigured, signInWithGoogle } from "@/lib/supabase";
 import { Check, ChevronRight, X } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useLocation } from "wouter";
 
 type SocialProvider = "google" | "naver" | "kakao";
@@ -61,6 +62,8 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(true);
+  const [showIntro, setShowIntro] = useState(shouldShowBrandIntro);
+  const finishIntro = useCallback(() => setShowIntro(false), []);
 
   const handleClose = () => {
     if (window.history.length > 1) {
@@ -110,6 +113,10 @@ export default function Login() {
     setError(`${provider === "naver" ? "네이버" : "카카오"} 로그인은 준비 중입니다.`);
   };
 
+  if (showIntro) {
+    return <BrandIntro onComplete={finishIntro} />;
+  }
+
   return (
     <div className="loginPage">
       <section className="loginPanel" aria-labelledby="login-title">
@@ -128,7 +135,7 @@ export default function Login() {
           onClick={() => setLocation("/")}
           aria-label="홈으로 이동"
         >
-          <img src="/trendia-symbol.png" alt="" className="loginBrandLogo" />
+          <img src="/trendia-mark.png" alt="" className="loginBrandLogo" />
           <span>
             TREND<strong>IA</strong>
           </span>

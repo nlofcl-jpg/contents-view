@@ -1,12 +1,16 @@
+import BrandIntro, { shouldShowBrandIntro } from "@/components/BrandIntro";
 import Hero from "@/components/Hero";
 import ServiceCards from "@/components/ServiceCards";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useCallback, useState } from "react";
 
 /**
  * All content in this page are only for example, replace with your own feature implementation
  * When building pages, remember your instructions in Frontend Workflow, Frontend Best Practices, Design Guide and Common Pitfalls
  */
 export default function Home() {
+  const [showIntro, setShowIntro] = useState(shouldShowBrandIntro);
+  const finishIntro = useCallback(() => setShowIntro(false), []);
   // The userAuth hooks provides authentication state
   // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
   const { user, loading, error, isAuthenticated, logout } = useAuth();
@@ -15,11 +19,14 @@ export default function Home() {
   // const { theme, toggleTheme } = useTheme();
 
   return (
-    <div className="homePage">
-      <Hero />
-      <div className="homeTrendContent">
-        <ServiceCards />
+    <>
+      {showIntro && <BrandIntro onComplete={finishIntro} />}
+      <div className="homePage" inert={showIntro}>
+        <Hero />
+        <div className="homeTrendContent">
+          <ServiceCards />
+        </div>
       </div>
-    </div>
+    </>
   );
 }

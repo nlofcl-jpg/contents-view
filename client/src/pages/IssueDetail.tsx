@@ -131,7 +131,7 @@ export default function IssueDetail() {
             <h1>{issue.article_title || issue.title}</h1>
             <div className="issueDetailMeta">
               <div className="issueDetailByline issueDetailEditorByline">
-                <img className="issueDetailEditorAvatar" src="/trendia-symbol.png" alt="" width={36} height={36} />
+                <img className="issueDetailEditorAvatar" src="/trendia-mark.png" alt="" width={36} height={36} />
                 <div className="issueDetailEditorDetails">
                   <span>트렌디아 에디터</span>
                   <time dateTime={issue.created_at}>

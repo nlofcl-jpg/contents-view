@@ -42,7 +42,7 @@ let sdkPromise: Promise<KakaoSdk> | null = null;
 
 export function buildIssueKakaoFeed(issue: ShareIssue): KakaoFeed {
   const pageUrl = `${SITE_ORIGIN}/news/issues/${encodeURIComponent(issue.id)}`;
-  const iconUrl = `${SITE_ORIGIN}/trendia-symbol.png`;
+  const iconUrl = `${SITE_ORIGIN}/trendia-mark.png`;
   let imageUrl = iconUrl;
 
   if (issue.thumbnail_url) {
@@ -75,7 +75,7 @@ export function buildOpenSourceKakaoFeed(project: {
   description: string;
 }): KakaoFeed {
   const pageUrl = `${SITE_ORIGIN}/ai-studio/open-source/${encodeURIComponent(project.slug)}`;
-  const iconUrl = `${SITE_ORIGIN}/trendia-symbol.png`;
+  const iconUrl = `${SITE_ORIGIN}/trendia-mark.png`;
   const link = { webUrl: pageUrl, mobileWebUrl: pageUrl };
 
   return {

@@ -281,7 +281,7 @@ export default function Header({
             aria-label="홈으로 이동"
             title="홈으로 이동"
           >
-            <img src="/trendia-symbol.png" alt="TRENDIA" className="headerBrandLogo" />
+            <img src="/trendia-mark.png" alt="TRENDIA" className="headerBrandLogo" />
             <span className="headerBrandText">TREND<strong>IA</strong></span>
           </button>
         </div>
