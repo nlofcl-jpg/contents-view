@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ExternalLink } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import { UnifiedChart } from "@/components/UnifiedChart";
 import { getLoginUrl } from "@/const";
 import type { HeroAnalysisResult as AnalysisResult } from "@/lib/heroAnalysis";
@@ -78,6 +78,52 @@ function ResultChart({ title, children }: { title: string; children: ReactNode }
   );
 }
 
+function ChartFilterConditions({ range, keywords, category }: {
+  range: Extract<AnalysisResult, { kind: "naver" | "shopping" }>["range"];
+  keywords: string[];
+  category?: string;
+}) {
+  return (
+    <section>
+      <h4 className="mb-2 text-xs font-medium text-slate-400">그래프 필터 조건</h4>
+      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs leading-5 text-slate-200">
+        <div className="flex gap-1.5">
+          <dt className="text-slate-400">기간</dt>
+          <dd>{range.startDate.replaceAll("-", ".")} ~ {range.endDate.replaceAll("-", ".")}</dd>
+        </div>
+        <div className="flex gap-1.5">
+          <dt className="text-slate-400">단위</dt>
+          <dd>일간</dd>
+        </div>
+      </dl>
+      <details className="group mt-2">
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs text-sky-300 hover:underline [&::-webkit-details-marker]:hidden">
+          <span className="group-open:hidden">필터 조건 더보기</span>
+          <span className="hidden group-open:inline">필터 조건 접기</span>
+          <ChevronDown size={13} className="group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs leading-5 text-slate-200">
+          {keywords.length > 0 && (
+            <>
+              <dt className="text-slate-400">검색어</dt>
+              <dd className="break-words">{keywords.join(" · ")}</dd>
+            </>
+          )}
+          {category && (
+            <>
+              <dt className="text-slate-400">카테고리</dt>
+              <dd className="break-words">{category}</dd>
+            </>
+          )}
+          <dt className="text-slate-400">기기</dt><dd>전체</dd>
+          <dt className="text-slate-400">성별</dt><dd>전체</dd>
+          <dt className="text-slate-400">연령</dt><dd>전체</dd>
+        </dl>
+      </details>
+    </section>
+  );
+}
+
 const searchLayer = { trend: true, shopping: false };
 const shoppingLayer = { trend: false, shopping: true };
 
@@ -125,7 +171,7 @@ export default function HeroAnalysisResult({ result }: { result: AnalysisResult 
       const related = [...(tool?.related ?? [])].sort((a, b) => (b.similarity ?? 0) - (a.similarity ?? 0) || (b.monthlyTotalSearches ?? 0) - (a.monthlyTotalSearches ?? 0))[0];
 
       return (
-        <div className="space-y-4">
+        <div className="aiTestResultSections">
           <ResultMetrics title="월간 검색량" values={[
             ["PC", formatNumber(metric?.monthlyPcSearches)], ["모바일", formatNumber(metric?.monthlyMobileSearches)], ["전체", formatNumber(metric?.monthlyTotalSearches)],
           ]} />
@@ -151,9 +197,12 @@ export default function HeroAnalysisResult({ result }: { result: AnalysisResult 
             ["클릭량", formatDecimal(related.monthlyTotalClicks)], ["유사도", formatPercent(related.similarity)],
           ]} />}
           {Boolean(trend?.length) && (
-            <ResultChart title="검색 트렌드 비교">
-              <UnifiedChart data={{ keywords: data.keywords, trend: data.trend, shopping: {} }} visibleLayers={searchLayer} {...range} />
-            </ResultChart>
+            <>
+              <ResultChart title="검색 트렌드 비교">
+                <UnifiedChart data={{ keywords: data.keywords, trend: data.trend, shopping: {} }} visibleLayers={searchLayer} {...range} />
+              </ResultChart>
+              <ChartFilterConditions range={range} keywords={data.keywords.filter(keyword => data.trend[keyword]?.length)} />
+            </>
           )}
         </div>
       );
@@ -167,13 +216,15 @@ export default function HeroAnalysisResult({ result }: { result: AnalysisResult 
       const name = category && (data.categoryPath.at(-1)?.label || naverShoppingCategories[category.categoryCode as keyof typeof naverShoppingCategories] || category.categoryCode);
       const categorySeries = category && name && category.data.length ? { name, points: category.data } : undefined;
       const latest = categorySeries?.points.at(-1);
+      const categoryLabel = data.categoryPath.map(item => item.label).join(" > ") || name || undefined;
       if (!keywords.length && !categorySeries) return <p className={errorClass}>{comparison?.error || category?.error || "쇼핑 클릭량 데이터를 찾지 못했습니다."}</p>;
       return (
-        <div className="space-y-3">
+        <div className="aiTestResultSections">
           {latest && <p className="text-xs text-slate-400">{name} · 최신 클릭 지수 <strong className="text-sky-200">{clickIndexFormat.format(latest.ratio)}</strong> · {latest.period} 기준</p>}
           <ResultChart title="쇼핑 트렌드 비교">
             <UnifiedChart data={{ keywords, trend: {}, shopping, categorySeries }} visibleLayers={shoppingLayer} {...range} />
           </ResultChart>
+          <ChartFilterConditions range={range} keywords={keywords} category={categoryLabel} />
         </div>
       );
     }

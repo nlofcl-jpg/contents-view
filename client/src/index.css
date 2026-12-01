@@ -2142,10 +2142,18 @@ a {
 }
 
 .aiTestUserMessage {
-  margin-left: 32px;
+  width: fit-content;
+  max-width: 66.667%;
+  margin-inline-start: auto;
   padding: 10px 14px;
   border-radius: 8px;
   background: #1c3253;
+}
+
+.aiTestResultSections > * + * {
+  margin-block-start: 12px;
+  border-block-start: 1px solid rgb(255 255 255 / 0.1);
+  padding-block-start: 12px;
 }
 
 .aiTestFootnote {
