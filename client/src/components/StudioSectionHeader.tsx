@@ -14,7 +14,7 @@ export default function StudioSectionHeader({
     <header className="aiStudioHero">
       <div className="aiStudioHeroHeading">
         <div className="aiStudioHeroContent">
-          <span className="aiStudioHeroEyebrow">CONTENTS VIEW</span>
+          <span className="aiStudioHeroEyebrow">TRENDIA</span>
           <h1 className="aiStudioHeroTitle">{title}</h1>
           <p className="aiStudioHeroDescription">{children}</p>
         </div>

@@ -128,9 +128,9 @@ export default function Login() {
           onClick={() => setLocation("/")}
           aria-label="홈으로 이동"
         >
-          <img src="/contents-view-symbol.png" alt="" className="loginBrandLogo" />
+          <img src="/trendia-symbol.png" alt="" className="loginBrandLogo" />
           <span>
-            CONTENTS <strong>VIEW</strong>
+            TREND<strong>IA</strong>
           </span>
         </button>
 

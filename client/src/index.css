@@ -78,7 +78,7 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.488 0.243 264.376);
 
-  /* CONTENTS VIEW Design Tokens */
+  /* TRENDIA Design Tokens */
   --bg: #070a11;
   --panel: #0c1220;
   --panel-soft: #101827;
@@ -197,7 +197,7 @@
 }
 
 /* ============================================
-   CONTENTS VIEW - Dashboard Layout Styles
+   TRENDIA - Dashboard Layout Styles
    Design: Dark theme with cyan/blue accents
    ============================================ */
 
@@ -342,7 +342,7 @@ a {
   white-space: nowrap;
 }
 
-.siteFooterLegalLinks a {
+.siteFooterLegalLinks :is(a, button) {
   width: fit-content;
   font-size: 13px;
   line-height: 1.4;
@@ -350,7 +350,14 @@ a {
   transition: color 0.15s ease;
 }
 
-.siteFooterLegalLinks a:hover {
+.siteFooterLegalLinks button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.siteFooterLegalLinks :is(a, button):hover {
   color: #ffffff;
 }
 
@@ -979,10 +986,9 @@ a {
   
   .headerBrandWrapper {
     position: absolute;
-    left: 50%;
+    left: 16px;
     top: 50%;
-    width: max-content;
-    transform: translate(-50%, -50%);
+    transform: translateY(-50%);
     z-index: 9;
   }
   
@@ -1002,6 +1008,11 @@ a {
   height: 46px;
   object-fit: contain;
   flex-shrink: 0;
+}
+
+.headerBrandLogo,
+.issueDetailEditorAvatar {
+  rotate: 180deg;
 }
 
 .headerBrandText {
@@ -3487,7 +3498,7 @@ a {
 }
 
 .issueCardImageFallback {
-  background: #111d31 url("/contents-view-symbol.png") center / 28px no-repeat;
+  background: #111d31 url("/trendia-symbol.png") center / 28px no-repeat;
 }
 
 .issueFeaturedCard {
@@ -3832,9 +3843,15 @@ a {
 @media (max-width: 768px) {
   .newsClipRow {
     --news-clip-cell-inset: 8px;
-    grid-template-columns: max-content minmax(0, 1fr) 56px;
+    grid-template-columns: minmax(0, 1fr) 56px;
   }
 
+  .newsClipRow .newsClipTitle {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .newsClipRow .newsClipLabel,
   .newsClipRow .newsClipAuthor,
   .newsClipRow .issueDateDesktopYear {
     display: none;
@@ -4049,7 +4066,7 @@ a {
 }
 
 .issueDetailHeader .issueDetailBrand {
-  grid-column: 1 / -1;
+  margin-bottom: 8px;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -4067,6 +4084,40 @@ a {
 
 .issueDetailByline {
   min-width: 0;
+}
+
+.issueDetailEditorByline {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.issueDetailEditorAvatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 5px;
+  border-radius: 50%;
+  background: #172337;
+  object-fit: contain;
+}
+
+.issueDetailEditorDetails {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  line-height: 1.2;
+}
+
+.issueDetailEditorDetails > span {
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.issueDetailEditorDetails > time {
+  white-space: nowrap;
 }
 
 .issueDetailByline > span,
@@ -5344,7 +5395,6 @@ a {
   row-gap: var(--commerce-section-spacing);
 }
 
-.commerceTrendPage > .youtubeTabMenu,
 .commerceTrendPage > .commerceAnalysisComposer {
   margin-bottom: var(--commerce-section-spacing);
 }

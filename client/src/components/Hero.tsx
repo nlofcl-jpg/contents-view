@@ -275,9 +275,9 @@ export default function Hero() {
         <div className="heroCopy">
           <p className="heroKicker">CONTENT · COMMERCE · MARKETING</p>
           <h2>
-            다양한 콘텐츠와 트렌드를
+            다양한 트렌드를 한곳에서
             <br />
-            한곳에서 확인하고 <span>새로운 기회로</span>
+            <span>새로운 가치를 만들다</span>
           </h2>
           <SearchGlowForm ref={searchFormRef} className="heroSearch heroHomeSearch" data-expanded={isHomeInputExpanded} role="search" aria-label="트렌드 분석" onSubmit={event => {
             event.preventDefault();

@@ -463,7 +463,7 @@ async function fetchNaverBlogPostTags(postUrl: string) {
   const fetchHtml = async (url: string) => {
     const response = await fetch(url, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; ContentsView/1.0)",
+        "User-Agent": "Mozilla/5.0 (compatible; Trendia/1.0)",
         Accept: "text/html,application/xhtml+xml",
       },
     });
@@ -483,7 +483,7 @@ async function fetchNaverBlogPostTags(postUrl: string) {
     try {
       const response = await fetch(`https://blog.naver.com/BlogTagListInfo.naver?${query.toString()}`, {
         headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; ContentsView/1.0)",
+          "User-Agent": "Mozilla/5.0 (compatible; Trendia/1.0)",
           Accept: "application/json, text/javascript, */*; q=0.01",
           "X-Requested-With": "XMLHttpRequest",
         },
@@ -552,13 +552,13 @@ async function fetchNaverBlogPostEngagement(postUrl: string) {
   const [mobileResult, likeResult] = await Promise.allSettled([
     fetch(`https://m.blog.naver.com/${encodeURIComponent(postIdentifier.blogId)}/${encodeURIComponent(postIdentifier.logNo)}`, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; ContentsView/1.0)",
+        "User-Agent": "Mozilla/5.0 (compatible; Trendia/1.0)",
         Accept: "text/html,application/xhtml+xml",
       },
     }),
     fetch(`https://apis.naver.com/blogserver/like/v1/search/contents?${likeQuery.toString()}`, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; ContentsView/1.0)",
+        "User-Agent": "Mozilla/5.0 (compatible; Trendia/1.0)",
         Accept: "application/json, text/javascript, */*; q=0.01",
         Referer: `https://blog.naver.com/${encodeURIComponent(postIdentifier.blogId)}/${encodeURIComponent(postIdentifier.logNo)}`,
       },
@@ -752,7 +752,7 @@ async function fetchNaverBlogRss(blogUrl: string) {
   const rssUrl = `https://rss.blog.naver.com/${encodeURIComponent(blogId)}.xml`;
   const response = await fetch(rssUrl, {
     headers: {
-      "User-Agent": "Mozilla/5.0 (compatible; ContentsView/1.0)",
+      "User-Agent": "Mozilla/5.0 (compatible; Trendia/1.0)",
       Accept: "application/rss+xml, application/xml, text/xml",
     },
   });
@@ -838,7 +838,7 @@ async function fetchNaverBlogPostDetails(postUrl: string) {
   try {
     const response = await fetch(rssUrl, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; ContentsView/1.0)",
+        "User-Agent": "Mozilla/5.0 (compatible; Trendia/1.0)",
         Accept: "application/rss+xml, application/xml, text/xml",
       },
     });
@@ -873,7 +873,7 @@ async function fetchNaverBlogPostDetails(postUrl: string) {
         `https://m.blog.naver.com/${encodeURIComponent(postIdentifier.blogId)}/${encodeURIComponent(postIdentifier.logNo)}`,
         {
           headers: {
-            "User-Agent": "Mozilla/5.0 (compatible; ContentsView/1.0)",
+            "User-Agent": "Mozilla/5.0 (compatible; Trendia/1.0)",
             Accept: "text/html,application/xhtml+xml",
           },
         }
@@ -1314,7 +1314,7 @@ async function getContentsViewDailyRanks(date: string, outsideLiveRanking = fals
   const { data, error } = await (outsideLiveRanking
     ? query.eq("rank_change", "new").gt("rank", CONTENTS_LIVE_RANK_LIMIT).limit(20)
     : query.limit(CONTENTS_LIVE_RANK_LIMIT));
-  if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "컨텐츠뷰 순위를 불러오지 못했습니다." });
+  if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "트렌디아 순위를 불러오지 못했습니다." });
   const rankings = (data ?? []) as {
     rank: number;
     keyword: string;

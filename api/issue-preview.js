@@ -4,6 +4,10 @@ import { createClient } from "@supabase/supabase-js";
 // shared/issueBody.ts
 import { Lexer } from "marked";
 
+// shared/newsMedia.ts
+var NEWS_IMAGE_LIMIT = 5 * 1024 * 1024;
+var NEWS_ATTACHMENT_LIMIT = 25 * 1024 * 1024;
+
 // shared/issueDocument.ts
 var ISSUE_DOCUMENT_PREFIX = "<!--contents-view-editor:v1-->";
 function readIssueDocument(value) {
@@ -20,8 +24,20 @@ function readIssueDocument(value) {
     return null;
   }
 }
+function safeIssueUrl(value) {
+  if (typeof value !== "string") return;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" || url.protocol === "http:") return url.href;
+  } catch {
+  }
+}
 function issueDocumentText(node) {
   if (node.type === "text") return node.text || "";
+  if (node.type === "linkCard") {
+    const href = safeIssueUrl(node.attrs?.href);
+    return href ? (typeof node.attrs?.siteName === "string" ? node.attrs.siteName.trim().slice(0, 100) : "") || new URL(href).hostname : "";
+  }
   if (node.type === "hardBreak") return " ";
   return (node.content || []).map(issueDocumentText).join(
     ["paragraph", "heading", "text"].includes(node.type) ? "" : " "
@@ -67,8 +83,8 @@ function stripIssueBodyFormatting(value) {
 }
 
 // server/issuePreview.ts
-var SITE_ORIGIN = "https://contents-view-chi.vercel.app";
-var FALLBACK_IMAGE = `${SITE_ORIGIN}/contents-view-symbol.png`;
+var SITE_ORIGIN = "https://trendi-a.vercel.app";
+var FALLBACK_IMAGE = `${SITE_ORIGIN}/trendia-symbol.png`;
 function escapeHtml(value) {
   return value.replace(/[&<>"']/g, (character) => {
     const entities = {
@@ -112,10 +128,10 @@ function renderPreviewHtml({ title, description, imageUrl, pageUrl }) {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapedTitle} | CONTENTS VIEW</title>
+    <title>${escapedTitle} | TRENDIA</title>
     <meta name="description" content="${escapedDescription}" />
     <meta property="og:type" content="article" />
-    <meta property="og:site_name" content="CONTENTS VIEW" />
+    <meta property="og:site_name" content="TRENDIA" />
     <meta property="og:title" content="${escapedTitle}" />
     <meta property="og:description" content="${escapedDescription}" />
     <meta property="og:url" content="${escapedPageUrl}" />
@@ -154,7 +170,7 @@ async function handler(req, res) {
   }
   const issue = data;
   const title = issue.article_title || issue.title;
-  const description = stripIssueBodyFormatting(issue.summary || issue.article_summary || "CONTENTS VIEW \uB274\uC2A4 \uD3EC\uCEE4\uC2A4");
+  const description = stripIssueBodyFormatting(issue.summary || issue.article_summary || "TRENDIA \uB274\uC2A4 \uD3EC\uCEE4\uC2A4");
   const imageUrl = getPreviewImage(issue.thumbnail_url);
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");

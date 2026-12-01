@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 
 export const FLOW_AUTOMATION_DOWNLOAD_API = "/api/download-flow-automation";
-export const FLOW_AUTOMATION_FILE_NAME = "CONTENTS-VIEW-flow-automation.zip";
+export const FLOW_AUTOMATION_FILE_NAME = "TRENDIA-flow-automation.zip";
 
 export async function downloadFlowAutomationFile() {
   if (!supabase) {

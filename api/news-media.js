@@ -5,6 +5,60 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createClient as createClient2 } from "@supabase/supabase-js";
 import { z } from "zod";
 
+// shared/newsMedia.ts
+var NEWS_IMAGE_LIMIT = 5 * 1024 * 1024;
+var NEWS_ATTACHMENT_LIMIT = 25 * 1024 * 1024;
+var NEWS_MEDIA_ENDPOINT = "/api/news-media";
+var DEFAULT_NEWS_MEDIA_ORIGIN = "https://trendi-a.vercel.app";
+var newsImageMime = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+var newsBodyVideoMime = { mp4: "video/mp4" };
+var newsAttachmentMime = {
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mov: "video/quicktime",
+  mp3: "audio/mpeg",
+  pdf: "application/pdf",
+  txt: "text/plain",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+};
+function newsMediaMime(kind, extension) {
+  const types = {
+    images: newsImageMime,
+    attachments: newsAttachmentMime,
+    "body-videos": newsBodyVideoMime
+  }[kind];
+  return Object.prototype.hasOwnProperty.call(types, extension) ? types[extension] : void 0;
+}
+function parseNewsMediaKey(value) {
+  if (typeof value !== "string") return null;
+  const match = /^r2\/(images|attachments|body-videos)\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\.([a-z0-9]+)$/.exec(value);
+  if (!match) return null;
+  const kind = match[1];
+  const contentType = newsMediaMime(kind, match[3]);
+  return contentType ? { key: value, kind, contentType } : null;
+}
+function newsMediaHref(key) {
+  return `${NEWS_MEDIA_ENDPOINT}?key=${encodeURIComponent(key)}`;
+}
+function newsMediaKeyFromUrl(value, kind) {
+  try {
+    const url = new URL(value);
+    if (!/^https?:$/.test(url.protocol) || url.pathname !== NEWS_MEDIA_ENDPOINT) return null;
+    const media = parseNewsMediaKey(url.searchParams.get("key"));
+    return media?.kind === kind ? media.key : null;
+  } catch {
+    return null;
+  }
+}
+function newsImageKeyFromUrl(value) {
+  return newsMediaKeyFromUrl(value, "images");
+}
+function newsBodyVideoKeyFromUrl(value) {
+  return newsMediaKeyFromUrl(value, "body-videos");
+}
+
 // shared/issueDocument.ts
 var ISSUE_DOCUMENT_PREFIX = "<!--contents-view-editor:v1-->";
 function readIssueDocument(value) {
@@ -29,59 +83,19 @@ function safeIssueUrl(value) {
   } catch {
   }
 }
-function issueBodyImages(value) {
+function issueBodyMedia(value) {
   const urls = /* @__PURE__ */ new Set();
   const visit = (node) => {
-    const src = node.type === "image" && safeIssueUrl(node.attrs?.src);
-    if (src) urls.add(src);
+    const src = safeIssueUrl(node.attrs?.src);
+    if (src) {
+      const isBodyVideo = Boolean(newsBodyVideoKeyFromUrl(src));
+      if (isBodyVideo ? node.type === "video" : node.type === "image") urls.add(src);
+    }
     node.content?.forEach(visit);
   };
   const doc = readIssueDocument(value);
   if (doc) visit(doc);
   return Array.from(urls);
-}
-
-// shared/newsMedia.ts
-var NEWS_IMAGE_LIMIT = 5 * 1024 * 1024;
-var NEWS_ATTACHMENT_LIMIT = 25 * 1024 * 1024;
-var NEWS_MEDIA_ENDPOINT = "/api/news-media";
-var DEFAULT_NEWS_MEDIA_ORIGIN = "https://contents-view-chi.vercel.app";
-var newsImageMime = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
-var newsAttachmentMime = {
-  mp4: "video/mp4",
-  webm: "video/webm",
-  mov: "video/quicktime",
-  mp3: "audio/mpeg",
-  pdf: "application/pdf",
-  txt: "text/plain",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-};
-function newsMediaMime(kind, extension) {
-  const types = kind === "images" ? newsImageMime : newsAttachmentMime;
-  return Object.prototype.hasOwnProperty.call(types, extension) ? types[extension] : void 0;
-}
-function parseNewsMediaKey(value) {
-  if (typeof value !== "string") return null;
-  const match = /^r2\/(images|attachments)\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\.([a-z0-9]+)$/.exec(value);
-  if (!match) return null;
-  const kind = match[1];
-  const contentType = newsMediaMime(kind, match[3]);
-  return contentType ? { key: value, kind, contentType } : null;
-}
-function newsMediaHref(key) {
-  return `${NEWS_MEDIA_ENDPOINT}?key=${encodeURIComponent(key)}`;
-}
-function newsImageKeyFromUrl(value) {
-  try {
-    const url = new URL(value);
-    if (!/^https?:$/.test(url.protocol) || url.pathname !== NEWS_MEDIA_ENDPOINT) return null;
-    const media = parseNewsMediaKey(url.searchParams.get("key"));
-    return media?.kind === "images" ? media.key : null;
-  } catch {
-    return null;
-  }
 }
 
 // shared/const.ts
@@ -173,7 +187,7 @@ async function authenticateSupabaseBearer(authorization) {
 // server/newsMedia.ts
 var uploadInput = z.object({
   action: z.literal("upload"),
-  kind: z.enum(["images", "attachments"]),
+  kind: z.enum(["images", "attachments", "body-videos"]),
   extension: z.string().regex(/^[a-z0-9]+$/).max(5),
   bytes: z.number().int().positive().max(NEWS_ATTACHMENT_LIMIT)
 });
@@ -215,11 +229,17 @@ async function findNewsMediaReference(key, publishedOnly) {
       continue;
     }
     const id = key.split("/").pop().split(".")[0];
-    let request = source.select("thumbnail_url,summary").or(`thumbnail_url.like.*${id}*,summary.like.*${id}*`);
+    const isBodyVideo = media.kind === "body-videos";
+    let request = isBodyVideo ? source.select("summary,thumbnail_url").like("summary", `%${id}%`) : source.select("summary,thumbnail_url").or(`thumbnail_url.like.*${id}*,summary.like.*${id}*`);
     if (publishedOnly) request = request.eq("is_published", true);
     const { data, error } = await request;
     if (error) throw error;
-    if (data.some((row) => [row.thumbnail_url, ...issueBodyImages(row.summary)].some((url) => url && newsImageKeyFromUrl(url) === key))) return { name: null };
+    const keyFromUrl = isBodyVideo ? newsBodyVideoKeyFromUrl : newsImageKeyFromUrl;
+    if (data.some((row) => {
+      const urls = issueBodyMedia(row.summary ?? "");
+      if (!isBodyVideo && row.thumbnail_url) urls.push(row.thumbnail_url);
+      return urls.some((url) => keyFromUrl(url) === key);
+    })) return { name: null };
   }
   return null;
 }
@@ -242,7 +262,7 @@ async function newsMediaHandler(req, res) {
       const media = parseNewsMediaKey(req.query.key);
       if (!media) return res.status(404).end();
       const reference = await findNewsMediaReference(media.key, true);
-      if (!reference && (media.kind !== "images" || !await isAdmin(req))) return res.status(404).end();
+      if (!reference && (media.kind === "attachments" || !await isAdmin(req))) return res.status(404).end();
       const inline = /^(image|video|audio)\//.test(media.contentType);
       const download = inline && req.query.download !== "1" ? void 0 : `attachment; filename*=UTF-8''${safeDownloadName(reference?.name ?? media.key.split("/").pop())}`;
       const command = req.method === "HEAD" ? new HeadObjectCommand({ Bucket, Key: media.key }) : new GetObjectCommand({ Bucket, Key: media.key, ResponseContentDisposition: download });

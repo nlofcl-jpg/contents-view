@@ -7,7 +7,7 @@ create extension if not exists pg_net with schema extensions;
 create extension if not exists supabase_vault;
 
 select vault.create_secret(
-  'https://contents-view-chi.vercel.app/api/cron/youtube-rising',
+  'https://trendi-a.vercel.app/api/cron/youtube-rising',
   'youtube_rising_collector_url'
 )
 where not exists (

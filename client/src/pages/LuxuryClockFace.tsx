@@ -44,7 +44,7 @@ export default function LuxuryClockFace({ time }: { time?: { hours: number; minu
             {index === 0 && <line x1="80" x2="80" y1="18.7" y2="27.1" stroke="#454e55" strokeWidth=".7" />}
           </g>
         ))}
-        <text x="80" y="54" textAnchor="middle" fill="#e9eef2" fontSize="7" fontWeight="600">CONTENTS VIEW</text>
+        <text x="80" y="54" textAnchor="middle" fill="#e9eef2" fontSize="7" fontWeight="600">TRENDIA</text>
         <FacetedHand angle={hours * 30} tip={42} width={4.3} />
         <FacetedHand angle={minutes * 6} tip={23} width={3.2} />
         <g transform={`rotate(${seconds * 6} 80 80)`}>

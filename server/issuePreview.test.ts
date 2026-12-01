@@ -43,7 +43,8 @@ describe("News Focus link previews", () => {
     expect(query.eq).toHaveBeenCalledWith("is_published", true);
     expect(response.status).toHaveBeenCalledWith(200);
     const $ = load(response.send.mock.calls[0][0]);
-    const image = "https://contents-view-chi.vercel.app/api/news-media?key=r2%2Fimages%2Ftest.webp&v=1";
+    const image = "https://trendi-a.vercel.app/api/news-media?key=r2%2Fimages%2Ftest.webp&v=1";
+    expect($('meta[property="og:url"]').attr("content")).toBe("https://trendi-a.vercel.app/news/issues/article-id");
     expect($('meta[property="og:image"]').attr("content")).toBe(image);
     expect($('meta[name="twitter:image"]').attr("content")).toBe(image);
     expect($('meta[property="og:title"]').attr("content")).toBe('뉴스 "포커스"');

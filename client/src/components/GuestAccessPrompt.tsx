@@ -7,11 +7,11 @@ type GuestAccessPromptProps = {
   description?: string;
 };
 
-export default function GuestAccessPrompt({ open, onBrowse, onLogin, description = "간편 회원가입 후 컨텐츠뷰의 더욱 다양한 서비스를 이용해 보세요." }: GuestAccessPromptProps) {
+export default function GuestAccessPrompt({ open, onBrowse, onLogin, description = "간편 회원가입 후 트렌디아의 더욱 다양한 서비스를 이용해 보세요." }: GuestAccessPromptProps) {
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onBrowse(); }}>
       <DialogContent overlayClassName="z-[11000]" className="guestAccessPrompt z-[11001] w-[calc(100%-2rem)] max-w-[360px] gap-0 rounded-md border-slate-700 px-6 pb-5 pt-7 text-white shadow-2xl sm:max-w-[360px]">
-        <DialogTitle className="pr-5 text-[17px] leading-6">컨텐츠뷰 이용 안내</DialogTitle>
+        <DialogTitle className="pr-5 text-[17px] leading-6">트렌디아 이용 안내</DialogTitle>
         <DialogDescription className="mt-3 text-sm leading-6 text-slate-300">
           {description}
         </DialogDescription>

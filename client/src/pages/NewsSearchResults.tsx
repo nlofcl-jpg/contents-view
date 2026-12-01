@@ -128,7 +128,7 @@ export default function NewsSearchResults() {
         ) : !isAuthenticated || searchError?.data?.code === "UNAUTHORIZED" ? (
           <div className="py-10 text-center" role="status">
             <p className="text-base font-medium text-slate-100">로그인 후 뉴스 검색 서비스를 이용해 주세요.</p>
-            <p className="mt-2 text-sm leading-6 text-slate-400">간편 회원가입 후 컨텐츠뷰의 더욱 다양한 서비스를 이용해 보세요.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-400">간편 회원가입 후 트렌디아의 더욱 다양한 서비스를 이용해 보세요.</p>
             <div className="mt-5 flex justify-center">
               <button type="button" className="youtubeGuestLoginButton" onClick={goToAuth}>로그인</button>
             </div>

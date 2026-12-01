@@ -1,8 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { stripIssueBodyFormatting } from "../shared/issueBody";
 
-const SITE_ORIGIN = "https://contents-view-chi.vercel.app";
-const FALLBACK_IMAGE = `${SITE_ORIGIN}/contents-view-symbol.png`;
+const SITE_ORIGIN = "https://trendi-a.vercel.app";
+const FALLBACK_IMAGE = `${SITE_ORIGIN}/trendia-symbol.png`;
 
 type IssuePreview = {
   title: string;
@@ -66,10 +66,10 @@ function renderPreviewHtml({ title, description, imageUrl, pageUrl }: {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapedTitle} | CONTENTS VIEW</title>
+    <title>${escapedTitle} | TRENDIA</title>
     <meta name="description" content="${escapedDescription}" />
     <meta property="og:type" content="article" />
-    <meta property="og:site_name" content="CONTENTS VIEW" />
+    <meta property="og:site_name" content="TRENDIA" />
     <meta property="og:title" content="${escapedTitle}" />
     <meta property="og:description" content="${escapedDescription}" />
     <meta property="og:url" content="${escapedPageUrl}" />
@@ -121,7 +121,7 @@ export default async function handler(req: any, res: any) {
 
   const issue = data as IssuePreview;
   const title = issue.article_title || issue.title;
-  const description = stripIssueBodyFormatting(issue.summary || issue.article_summary || "CONTENTS VIEW 뉴스 포커스");
+  const description = stripIssueBodyFormatting(issue.summary || issue.article_summary || "TRENDIA 뉴스 포커스");
   const imageUrl = getPreviewImage(issue.thumbnail_url);
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");

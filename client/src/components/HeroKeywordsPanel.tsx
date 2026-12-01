@@ -104,7 +104,7 @@ export default function HeroKeywordsPanel() {
     <section className="max-w-2xl space-y-5">
       <div>
         <h2 className="text-xl font-semibold text-white">인기 검색어</h2>
-        <p className="mt-1 text-sm text-slate-400">한 회차에 최대 20개를 등록할 수 있습니다. 컨텐츠뷰 탭에는 오늘 누적 순위 상위 50개가 표시됩니다.</p>
+        <p className="mt-1 text-sm text-slate-400">한 회차에 최대 20개를 등록할 수 있습니다. 실시간 탭에는 오늘 누적 순위 상위 50개가 표시됩니다.</p>
       </div>
 
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}

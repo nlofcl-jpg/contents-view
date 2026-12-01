@@ -9,7 +9,7 @@ import { SearchGlowForm } from "@/components/SearchGlowForm";
 import { TrendResetButton } from "@/components/TrendResetButton";
 import { TREND_FILTER_CONTROL_CLASS, useNaverTrendComparison } from "@/components/NaverTrendComparison";
 import { trpc } from "@/lib/trpc";
-import { commerceLinks, getCommerceTab } from "@/lib/commerceNavigation";
+import { getCommerceTab } from "@/lib/commerceNavigation";
 import { NAVER_GUEST_DAILY_LIMIT_MESSAGE, NAVER_MEMBER_DAILY_LIMIT_MESSAGE } from "@shared/naverAnalysisQuota";
 import { naverShoppingCategories } from "@shared/naverShoppingCategories";
 const rootCategoryFallback = Object.entries(naverShoppingCategories).map(([value, label]) => ({ value, label }));
@@ -141,13 +141,6 @@ export default function CommerceTrends() {
         <h1 className="pageTitle">
           커머스 트렌드 <span className="ml-1 align-middle text-xs font-normal tracking-normal text-slate-400/70">Test</span>
         </h1>
-      </div>
-      <div className="tabMenu youtubeTabMenu" role="group" aria-label="커머스 트렌드 선택">
-        {commerceLinks.map(({ id, label, href }) => (
-          <button key={id} type="button" className={`tabButton${activeTab === id ? " active" : ""}`} aria-pressed={activeTab === id} onClick={() => navigate(href)}>
-            {label}
-          </button>
-        ))}
       </div>
       {coupangActive ? <CoupangTrendPanel /> : (
       <>

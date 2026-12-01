@@ -35,14 +35,14 @@ declare global {
   }
 }
 
-const SITE_ORIGIN = "https://contents-view-chi.vercel.app";
+const SITE_ORIGIN = "https://trendi-a.vercel.app";
 const SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.8.2/kakao.min.js";
 const SDK_INTEGRITY = "sha384-zt/G7/KfaRQ9dT/QIkS0ujMtzouJqzuSJcXVQu50x0rl/+mD1dc70AeOejVbMD9E";
 let sdkPromise: Promise<KakaoSdk> | null = null;
 
 export function buildIssueKakaoFeed(issue: ShareIssue): KakaoFeed {
   const pageUrl = `${SITE_ORIGIN}/news/issues/${encodeURIComponent(issue.id)}`;
-  const iconUrl = `${SITE_ORIGIN}/contents-view-symbol.png`;
+  const iconUrl = `${SITE_ORIGIN}/trendia-symbol.png`;
   let imageUrl = iconUrl;
 
   if (issue.thumbnail_url) {
@@ -59,7 +59,7 @@ export function buildIssueKakaoFeed(issue: ShareIssue): KakaoFeed {
     objectType: "feed",
     content: {
       title: issue.article_title || issue.title,
-      description: stripIssueBodyFormatting(issue.summary || issue.article_summary || "CONTENTS VIEW 이슈 보기").slice(0, 140),
+      description: stripIssueBodyFormatting(issue.summary || issue.article_summary || "TRENDIA 이슈 보기").slice(0, 140),
       imageUrl,
       imageWidth: 800,
       imageHeight: 400,
@@ -75,7 +75,7 @@ export function buildOpenSourceKakaoFeed(project: {
   description: string;
 }): KakaoFeed {
   const pageUrl = `${SITE_ORIGIN}/ai-studio/open-source/${encodeURIComponent(project.slug)}`;
-  const iconUrl = `${SITE_ORIGIN}/contents-view-symbol.png`;
+  const iconUrl = `${SITE_ORIGIN}/trendia-symbol.png`;
   const link = { webUrl: pageUrl, mobileWebUrl: pageUrl };
 
   return {
@@ -89,7 +89,7 @@ export function buildOpenSourceKakaoFeed(project: {
       link,
     },
     itemContent: {
-      profileText: "CONTENTS VIEW",
+      profileText: "TRENDIA",
       profileImageUrl: iconUrl,
     },
     buttons: [{ title: "전체 보기", link }],

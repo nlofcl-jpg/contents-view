@@ -4,7 +4,7 @@ import { PARTNERSHIP_RETENTION_NOTICE, PARTNERSHIP_TRANSFER_NOTICE } from "@shar
 export default function PrivacyPolicy() {
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "개인정보처리방침 | CONTENTS VIEW";
+    document.title = "개인정보처리방침 | TRENDIA";
     return () => {
       document.title = previousTitle;
     };
@@ -13,15 +13,15 @@ export default function PrivacyPolicy() {
   return (
     <div className="privacyPage">
       <header className="privacyHeader">
-        <p className="privacyEyebrow">CONTENTS VIEW</p>
+        <p className="privacyEyebrow">TRENDIA</p>
         <h1>개인정보처리방침</h1>
-        <p>에덴 컴퍼니(이하 “운영자”)는 CONTENTS VIEW(컨텐츠뷰)의 회원 기능과 콘텐츠 분석 서비스를 제공하는 데 필요한 범위에서 개인정보를 처리하고, 관련 법령에 따라 이용자의 권리를 보호합니다.</p>
+        <p>에덴 컴퍼니(이하 “운영자”)는 TRENDIA (트렌디아)의 회원 기능과 콘텐츠 분석 서비스를 제공하는 데 필요한 범위에서 개인정보를 처리하고, 관련 법령에 따라 이용자의 권리를 보호합니다.</p>
       </header>
 
       <article className="privacyContent">
           <section id="items">
             <h2>1. 처리하는 개인정보</h2>
-            <p>이 방침은 CONTENTS VIEW 웹사이트의 로그인, 콘텐츠 분석, 보관함 및 서비스 운영 과정에 적용됩니다. 기능별로 다음 정보가 처리됩니다.</p>
+            <p>이 방침은 TRENDIA 웹사이트의 로그인, 콘텐츠 분석, 보관함 및 서비스 운영 과정에 적용됩니다. 기능별로 다음 정보가 처리됩니다.</p>
             <div className="privacyTableWrap">
               <table>
                 <thead><tr><th>구분</th><th>처리 항목</th></tr></thead>
@@ -76,13 +76,13 @@ export default function PrivacyPolicy() {
 
           <section id="sharing">
             <h2>4. 제3자 제공</h2>
-            <p>CONTENTS VIEW는 이용자의 개인정보를 판매하지 않습니다. 법령에 근거가 있거나 이용자의 동의를 받은 경우 등을 제외하고, 개인정보를 본래의 처리 목적 밖에서 제3자에게 제공하지 않습니다.</p>
+            <p>TRENDIA는 이용자의 개인정보를 판매하지 않습니다. 법령에 근거가 있거나 이용자의 동의를 받은 경우 등을 제외하고, 개인정보를 본래의 처리 목적 밖에서 제3자에게 제공하지 않습니다.</p>
             <p>Google 로그인 및 이용자가 선택한 외부 API 기능에는 각 서비스와의 정보 교환이 수반될 수 있습니다. 아래의 외부 서비스 이용 내용도 함께 확인해 주세요.</p>
           </section>
 
           <section id="providers">
             <h2>5. 처리업무 위탁 및 외부 서비스 이용</h2>
-            <p>CONTENTS VIEW는 회원 인증, 데이터 저장 및 웹사이트 운영을 위해 다음 외부 서비스를 이용합니다.</p>
+            <p>TRENDIA는 회원 인증, 데이터 저장 및 웹사이트 운영을 위해 다음 외부 서비스를 이용합니다.</p>
             <div className="privacyTableWrap">
               <table>
                 <thead><tr><th>사업자</th><th>이용 기능</th><th>관련 정보</th></tr></thead>
@@ -125,7 +125,7 @@ export default function PrivacyPolicy() {
               <li><a href="https://privacycenter.instagram.com/policy/" target="_blank" rel="noopener noreferrer">Instagram 개인정보처리방침</a></li>
               <li><a href="https://www.kakao.com/policy/privacy" target="_blank" rel="noopener noreferrer">카카오 개인정보처리방침</a></li>
             </ul>
-            <p>CONTENTS VIEW는 YouTube API 서비스를 이용합니다. YouTube 기능에는 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube 서비스 약관</a>이 적용됩니다. API 키 등록은 이용자의 비공개 YouTube 계정 정보나 업로드 권한을 운영자에게 부여하는 절차가 아닙니다.</p>
+            <p>TRENDIA는 YouTube API 서비스를 이용합니다. YouTube 기능에는 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube 서비스 약관</a>이 적용됩니다. API 키 등록은 이용자의 비공개 YouTube 계정 정보나 업로드 권한을 운영자에게 부여하는 절차가 아닙니다.</p>
           </section>
 
           <section id="storage">
@@ -145,7 +145,7 @@ export default function PrivacyPolicy() {
               <li>Google 계정과의 로그인 연결은 Google 계정 설정에서도 관리할 수 있습니다.</li>
               <li>회원 탈퇴는 내 정보 하단의 회원 탈퇴 버튼에서 진행할 수 있으며, 계정 또는 서버에 저장된 정보의 삭제는 아래 개인정보 문의처로도 요청할 수 있습니다.</li>
             </ul>
-            <p>Google 로그인 연결 해제, API 키 삭제 및 CONTENTS VIEW 계정 삭제는 서로 다른 절차입니다. 외부 계정의 연결만 해제해도 CONTENTS VIEW의 보관함이 자동으로 삭제되지는 않습니다. 서버 저장정보까지 삭제하려면 개별 항목을 삭제하거나 계정 삭제를 요청해 주세요.</p>
+            <p>Google 로그인 연결 해제, API 키 삭제 및 TRENDIA 계정 삭제는 서로 다른 절차입니다. 외부 계정의 연결만 해제해도 TRENDIA의 보관함이 자동으로 삭제되지는 않습니다. 서버 저장정보까지 삭제하려면 개별 항목을 삭제하거나 계정 삭제를 요청해 주세요.</p>
             <p>법정대리인 또는 위임받은 대리인도 관련 법령에 따라 권리를 행사할 수 있으며, 이 경우 대리 권한을 확인하는 데 필요한 자료를 요청할 수 있습니다. 정정 또는 삭제 요청을 받은 정보는 관련 법령에 따라 필요한 조치를 취하며, 법령상 제한 사유로 요청을 처리할 수 없는 경우 그 사유를 안내합니다.</p>
           </section>
 
@@ -164,7 +164,7 @@ export default function PrivacyPolicy() {
             <p>개인정보 열람·정정·삭제 요청과 관련 문의는 아래로 보내 주세요. 계정 정보 관련 요청은 본인 확인 후 처리합니다.</p>
             <ul>
               <li>운영자: 에덴 컴퍼니</li>
-              <li>담당: 에덴 컴퍼니 CONTENTS VIEW 개인정보 보호 담당</li>
+              <li>담당: 에덴 컴퍼니 TRENDIA 개인정보 보호 담당</li>
               <li>이메일: edenofcls@gmail.com</li>
             </ul>
             <p>문의 시에는 회신받을 이메일과 요청 내용을 알려 주세요. 주민등록번호, 계정 비밀번호 및 API 키 전체 값은 보내지 마세요. 본인 확인이 필요한 경우에만 필요한 추가 정보를 별도로 안내합니다.</p>

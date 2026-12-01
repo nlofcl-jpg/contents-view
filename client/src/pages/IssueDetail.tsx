@@ -75,7 +75,7 @@ export default function IssueDetail() {
   const handleCopyUrl = async () => {
     if (!issue) return;
     try {
-      await navigator.clipboard.writeText(new URL(`/news/issues/${issue.id}`, window.location.origin).href);
+      await navigator.clipboard.writeText(new URL(`/news/issues/${issue.id}`, "https://trendi-a.vercel.app").href);
       toast.success("URL 주소를 복사했습니다.");
     } catch {
       toast.error("주소를 복사하지 못했습니다. 브라우저의 복사 권한을 확인해 주세요.");
@@ -91,7 +91,7 @@ export default function IssueDetail() {
     try {
       await navigator.share({
         title: issue.article_title || issue.title,
-        url: new URL(`/news/issues/${issue.id}`, window.location.origin).href,
+        url: new URL(`/news/issues/${issue.id}`, "https://trendi-a.vercel.app").href,
       });
     } catch (error) {
       if (!(error instanceof Error && error.name === "AbortError")) {
@@ -127,13 +127,17 @@ export default function IssueDetail() {
       ) : (
         <article className="issueDetail">
           <header className="issueDetailHeader">
+            <div className="headerBrandText issueDetailBrand">TREND<strong>IA</strong></div>
             <h1>{issue.article_title || issue.title}</h1>
             <div className="issueDetailMeta">
-              <div className="headerBrandText issueDetailBrand">CONTENTS <strong>VIEW</strong></div>
-              <div className="issueDetailByline">
-                <time dateTime={issue.created_at}>
-                  {new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric" }).format(new Date(issue.created_at))}
-                </time>
+              <div className="issueDetailByline issueDetailEditorByline">
+                <img className="issueDetailEditorAvatar" src="/trendia-symbol.png" alt="" width={36} height={36} />
+                <div className="issueDetailEditorDetails">
+                  <span>트렌디아 에디터</span>
+                  <time dateTime={issue.created_at}>
+                    {new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric" }).format(new Date(issue.created_at))}
+                  </time>
+                </div>
               </div>
               <div className="issueDetailShareActions">
                 <button type="button" className="issueDetailShareAction" onClick={handleShare} title="공유" aria-label="공유">
@@ -171,7 +175,7 @@ export default function IssueDetail() {
               )}
               {issue.attachment_path && issue.attachment_name && <NewsAttachment path={issue.attachment_path} name={issue.attachment_name} />}
               <footer className="issueDetailCopyright">
-                © CONTENTS VIEW. 무단 전재 및 재배포 금지
+                © TRENDIA. 무단 전재 및 재배포 금지
               </footer>
               <RelatedFocusIssues issueId={issue.id} category={normalizeIssueFocusCategory(issue.category)} />
             </div>

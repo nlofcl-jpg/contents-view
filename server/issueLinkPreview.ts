@@ -50,7 +50,7 @@ async function getPublicPage(url: URL, signal: AbortSignal) {
       headers: {
         Accept: "text/html,application/xhtml+xml",
         "Accept-Encoding": "identity",
-        "User-Agent": "ContentsViewLinkPreview/1.0",
+        "User-Agent": "TrendiaLinkPreview/1.0",
       },
     }, resolve);
     request.on("error", reject);

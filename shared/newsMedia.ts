@@ -1,7 +1,7 @@
 export const NEWS_IMAGE_LIMIT = 5 * 1024 * 1024;
 export const NEWS_ATTACHMENT_LIMIT = 25 * 1024 * 1024;
 export const NEWS_MEDIA_ENDPOINT = "/api/news-media";
-export const DEFAULT_NEWS_MEDIA_ORIGIN = "https://contents-view-chi.vercel.app";
+export const DEFAULT_NEWS_MEDIA_ORIGIN = "https://trendi-a.vercel.app";
 
 export const newsImageMime = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
 const newsBodyVideoMime = { mp4: "video/mp4" } as const;

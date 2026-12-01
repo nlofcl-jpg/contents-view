@@ -8,7 +8,7 @@ type Message = SupportReply & { id: number; role: "user" | "assistant" };
 const welcome: Message = {
   id: 0,
   role: "assistant",
-  text: "안녕하세요. 컨텐츠뷰 이용 도우미입니다.\n궁금한 메뉴를 선택하거나 질문을 입력해 주세요.",
+  text: "안녕하세요. 트렌디아 이용 도우미입니다.\n궁금한 메뉴를 선택하거나 질문을 입력해 주세요.",
 };
 
 export default function SupportChat() {
@@ -105,7 +105,7 @@ export default function SupportChat() {
           <header className="supportChatHeader">
             <div className="supportChatAvatar" aria-hidden="true"><MessageCircle size={20} /></div>
             <div className="supportChatHeading">
-              <h2 id="support-chat-title">컨텐츠뷰 도우미</h2>
+              <h2 id="support-chat-title">트렌디아 도우미</h2>
               <span><i aria-hidden="true" />이용 안내</span>
             </div>
             <button type="button" className="supportChatIconButton" title="대화 초기화" aria-label="대화 초기화" onClick={() => { setMessages([welcome]); setInput(""); }}><RotateCcw size={16} /></button>
@@ -116,7 +116,7 @@ export default function SupportChat() {
             <p className="supportChatPrivacy">비밀번호·API 키 등 민감한 정보는 입력하지 마세요.</p>
             {messages.map(message => (
               <div key={message.id} ref={message.role === "assistant" && message.id === messages[messages.length - 1].id ? latestReplyRef : undefined} className={`supportChatMessage ${message.role}`}>
-                {message.role === "assistant" && <span className="supportChatSender">CONTENTS VIEW</span>}
+                {message.role === "assistant" && <span className="supportChatSender">TRENDIA</span>}
                 <div className="supportChatBubble">{message.text}</div>
                 {message.questions && (
                   <div className="supportChatTopics" aria-label="추가 사용법 선택">
@@ -148,7 +148,7 @@ export default function SupportChat() {
           <p className="supportChatFootnote">기본 안내 · 대화 내용은 서버에 저장되지 않습니다.</p>
         </section>
       )}
-      <button ref={launcherRef} type="button" className="supportChatLauncher" aria-label={open ? "이용 안내 채팅 닫기" : "이용 안내 채팅 열기"} aria-expanded={open} aria-controls={open ? "support-chat-panel" : undefined} title="컨텐츠뷰 이용 안내" onClick={() => open ? close() : setOpen(true)}>
+      <button ref={launcherRef} type="button" className="supportChatLauncher" aria-label={open ? "이용 안내 채팅 닫기" : "이용 안내 채팅 열기"} aria-expanded={open} aria-controls={open ? "support-chat-panel" : undefined} title="트렌디아 이용 안내" onClick={() => open ? close() : setOpen(true)}>
         {open ? <X size={23} /> : <MessageCircle size={24} />}
       </button>
       <PartnershipInquiryDialog open={inquiryOpen} onOpenChange={setInquiryOpen} />

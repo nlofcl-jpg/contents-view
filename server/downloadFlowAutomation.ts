@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Request, Response } from "express";
 import { authenticateSupabaseBearer } from "./_core/supabase";
 
-const DOWNLOAD_FILE_NAME = "CONTENTS-VIEW-flow-automation.zip";
+const DOWNLOAD_FILE_NAME = "TRENDIA-flow-automation.zip";
 const DOWNLOAD_FILE_PATH = path.join(
   process.cwd(),
   "server/assets/contents-view-flow-automation.zip",

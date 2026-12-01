@@ -9,7 +9,7 @@ News Focus and News Clipping use the same uploader. Existing Supabase image URLs
 ```json
 [
   {
-    "AllowedOrigins": ["https://contents-view-chi.vercel.app"],
+    "AllowedOrigins": ["https://trendi-a.vercel.app", "https://contents-view-chi.vercel.app"],
     "AllowedMethods": ["PUT"],
     "AllowedHeaders": ["Content-Type"],
     "MaxAgeSeconds": 600
