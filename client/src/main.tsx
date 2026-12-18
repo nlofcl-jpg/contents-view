@@ -47,7 +47,7 @@ const trpcClient = trpc.createClient({
   links: [
     splitLink({
       // Let the public stored rankings render without waiting for the external refresh batch.
-      condition: ({ path }) => path === "googleTrends.savedGoogleRanking" || path === "googleTrends.contentsLiveRanking",
+      condition: ({ path }) => path === "googleTrends.savedGoogleRanking" || path === "googleTrends.contentsLiveRanking" || path === "youtube.getCollectedRisingVideos",
       true: httpLink({ url: "/api/trpc", transformer: superjson }),
       false: httpBatchLink({
         url: "/api/trpc",

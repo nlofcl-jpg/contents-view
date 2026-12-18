@@ -3087,7 +3087,8 @@ async function syncRisingRankHistory(input, currentVideos, candidateVideos) {
 }
 async function getStoredYouTubeRisingVideos(input) {
   if (!supabaseAdmin3) return null;
-  const { data, error } = await supabaseAdmin3.rpc("get_youtube_rising_metrics", {
+  const isHomePreview = input.regionCode === "KR" && input.period === "realtime" && input.videoCategoryId === void 0 && input.subscriberRange === "all" && input.sortBy === "score" && input.maxResults === 5;
+  const { data, error } = isHomePreview ? await supabaseAdmin3.from("youtube_home_rising_metrics").select("*").gte("published_at", new Date(Date.now() - 7 * 864e5).toISOString()).order("captured_at", { ascending: false }).order("video_id").limit(1e3) : await supabaseAdmin3.rpc("get_youtube_rising_metrics", {
     p_region_code: input.regionCode,
     p_period_hours: periodHours[input.period],
     p_category_id: input.videoCategoryId ?? null
@@ -3151,7 +3152,7 @@ async function getStoredYouTubeRisingVideos(input) {
     input.videoCategoryId !== void 0,
     input.subscriberRange
   );
-  const previousVideos = await syncRisingRankHistory(input, currentVideos, scoreRankedCandidates);
+  const previousVideos = isHomePreview ? [] : await syncRisingRankHistory(input, currentVideos, scoreRankedCandidates);
   if (input.sortBy === "hourly") currentVideos.sort((a, b) => (b.velocityPerHour ?? b.averageHourlyViews) - (a.velocityPerHour ?? a.averageHourlyViews));
   else if (input.sortBy === "outlier") currentVideos.sort((a, b) => (b.outlierScore || 0) - (a.outlierScore || 0));
   else if (input.sortBy === "newest") currentVideos.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
